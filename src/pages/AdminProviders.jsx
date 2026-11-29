@@ -511,6 +511,7 @@ function PriorAuthRequestRow({ req, onApprove, onReject, processing }) {
 export default function AdminProviders() {
   const [tab,         setTab]        = useState("requests");
   const [reqStatus,   setReqStatus]  = useState("PENDING");
+  const [reqType,     setReqType]    = useState("ALL"); // ALL | MEDECIN | ETAB
   const [examStatus,  setExamStatus] = useState("PENDING_APPROVAL");
   const [requests,    setRequests]   = useState([]);
   const [providers,   setProviders]  = useState([]);
@@ -536,6 +537,10 @@ export default function AdminProviders() {
   const [search,       setSearch]      = useState("");
   const [filterType,   setFilterType]  = useState("ALL");
   const [filterStatus, setFilterStatus]= useState("ALL");
+
+  const shownRequests = requests.filter(r =>
+    reqType === "ALL" ? true : reqType === "MEDECIN" ? r.type === "medecin_teleconsult" : r.type !== "medecin_teleconsult"
+  );
 
   async function loadRequests() {
     setLoading(true);
@@ -818,16 +823,28 @@ export default function AdminProviders() {
               </button>
             ))}
           </div>
+          <div className="flex gap-2 mb-5">
+            {[
+              ["ALL",     "Toutes",                                                      requests.length],
+              ["MEDECIN", "👨‍⚕️ Médecins",                                                  requests.filter(r => r.type === "medecin_teleconsult").length],
+              ["ETAB",    "🏥 Établissements",                                           requests.filter(r => r.type !== "medecin_teleconsult").length],
+            ].map(([id, label, n]) => (
+              <button key={id} onClick={() => setReqType(id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${reqType === id ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-500 border-slate-200"}`}>
+                {label} ({n})
+              </button>
+            ))}
+          </div>
           {loading ? (
             <div className="text-center py-16 text-slate-400">Chargement…</div>
-          ) : requests.length === 0 ? (
+          ) : shownRequests.length === 0 ? (
             <div className="text-center py-16 bg-white rounded-2xl border border-slate-100 text-slate-400">
               <p className="text-4xl mb-3">📭</p>
               <p>Aucune demande {REQ_STATUS[reqStatus]?.label.toLowerCase()}</p>
             </div>
           ) : (
             <div className="space-y-4">
-              {requests.map(req => {
+              {shownRequests.map(req => {
                 const s    = REQ_STATUS[req.status];
                 const open = selected === req.id;
                 return (
@@ -839,7 +856,7 @@ export default function AdminProviders() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-slate-800 truncate">{req.name}</p>
-                        <p className="text-xs text-slate-400">{TYPE_LABELS[req.type]} · {req.city || "N/A"} · {fmtDate(req.created_at)}</p>
+                        <p className="text-xs text-slate-400">{TYPE_LABELS[req.type]}{req.specialty ? ` — ${req.specialty}` : ""} · {req.city || "N/A"} · {fmtDate(req.created_at)}</p>
                       </div>
                       <span style={{ background: s.bg, color: s.color }} className="text-xs font-bold px-3 py-1 rounded-full flex-shrink-0">
                         {s.label}
@@ -854,6 +871,10 @@ export default function AdminProviders() {
                             { label: "Téléphone",   value: req.phone },
                             { label: "Email",       value: req.email || "—" },
                             { label: "Adresse",     value: req.address || "—" },
+                            ...(req.type === "medecin_teleconsult" ? [
+                              { label: "Spécialité",     value: req.specialty || "Non renseignée" },
+                              { label: "N° d'ordre",     value: req.order_number || "Non renseigné" },
+                            ] : []),
                           ].map((f, i) => (
                             <div key={i}>
                               <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">{f.label}</p>
@@ -1233,6 +1254,11 @@ export default function AdminProviders() {
             <div className="bg-green-50 rounded-xl p-4 mb-4">
               <p className="font-semibold text-slate-800">{modal.item.name}</p>
               <p className="text-sm text-slate-500">{TYPE_LABELS[modal.item.type]} · {modal.item.phone}</p>
+              {modal.item.type === "medecin_teleconsult" && (
+                <p className="text-sm text-slate-700 mt-1">
+                  Spécialité : <b>{modal.item.specialty || "non renseignée"}</b> · N° d'ordre : <b>{modal.item.order_number || "non renseigné"}</b>
+                </p>
+              )}
             </div>
             <p className="text-sm text-slate-600 mb-4">
               Un compte HEALTHCARE_PROVIDER sera créé avec un mot de passe temporaire.

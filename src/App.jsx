@@ -54,6 +54,7 @@ const AdminAffilie              = lazy(() => import("./pages/admin/AdminAffilie"
 
 // ── Pages ADMIN — Business ───────────────────────────────────
 const AdminBusiness             = lazy(() => import("./pages/AdminBusiness"));
+const AdminGestionnaires        = lazy(() => import("./pages/AdminGestionnaires"));
 
 // ── Pages ADMIN — CNEPECI ────────────────────────────────────
 const AdminCnepeci              = lazy(() => import("./pages/AdminCnepeci"));
@@ -77,6 +78,7 @@ const ClientFamille       = lazy(() => import("./pages/client/ClientFamille"));
 const ClientDossier       = lazy(() => import("./pages/client/ClientDossier"));
 const ClientTeleconsult   = lazy(() => import("./pages/client/ClientTeleconsult"));
 const ClientReseau        = lazy(() => import("./pages/client/ClientReseau"));
+const ClientGestionnaire  = lazy(() => import("./pages/client/ClientGestionnaire"));
 const ClientProfil        = lazy(() => import("./pages/client/ClientProfil"));
 
 // ── Espace MÉDECIN (téléconsultation) ────────────────────────
@@ -484,6 +486,11 @@ export default function App() {
               <ProtectedRoute allowedRoles={["ADMIN"]}><AdminBusiness /></ProtectedRoute>
             } />
 
+            {/* ── ADMIN — Gestionnaires maladie ────────── */}
+            <Route path={`${ADMIN_BASE}/gestionnaires`} element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}><AdminGestionnaires /></ProtectedRoute>
+            } />
+
             {/* ── ADMIN — CNEPECI ──────────────────────── */}
             <Route path={`${ADMIN_BASE}/cnepeci`} element={
               <ProtectedRoute allowedRoles={["ADMIN"]}><AdminCnepeci /></ProtectedRoute>
@@ -515,6 +522,7 @@ export default function App() {
               <Route path="dossier"          element={<ClientDossier />} />
               <Route path="teleconsultation" element={<ClientTeleconsult />} />
               <Route path="reseau"           element={<ClientReseau />} />
+              <Route path="gestionnaire"     element={<ClientGestionnaire />} />
               <Route path="profil"           element={<ClientProfil />} />
             </Route>
 
