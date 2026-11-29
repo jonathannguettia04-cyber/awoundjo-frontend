@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { healthcareAPI } from "../../services/api";
+import { getClientData } from "../../clientApi";
+import { useRegime, allowedProviderTypes, fetchClientNetwork } from "../../utils/regime";
 
 const TYPES = [
   { id: "all",      label: "Tous",        icon: "🗂️" },
@@ -23,9 +25,20 @@ export default function ClientReseau() {
   const [city,      setCity]      = useState("Toutes");
   const [search,    setSearch]    = useState("");
 
+  const regime  = useRegime(getClientData());
+  const allowed = allowedProviderTypes(regime);          // ["pharmacy"] pour la Basique, null sinon
+  const isBasique = regime === "BASIQUE";
+  const types = allowed ? TYPES.filter(t => allowed.includes(t.id)) : TYPES;
+
   useEffect(() => {
-    healthcareAPI.getProviders()
-      .then(({ data }) => setProviders(data.providers || []))
+    // Serveur d'abord (déjà filtré selon le régime) ; repli sur la liste publique
+    fetchClientNetwork()
+      .then(data => ({ data }))
+      .catch(() => healthcareAPI.getProviders())
+      .then(({ data }) => {
+        const list = data.providers || [];
+        setProviders(allowed ? list.filter(p => allowed.includes(p.type)) : list);
+      })
       .catch(() => setProviders([]))
       .finally(() => setLoading(false));
   }, []);
@@ -47,11 +60,18 @@ export default function ClientReseau() {
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
 
       <h1 style={{ fontSize: 20, fontWeight: 800, color: "#0F172A", margin: "0 0 4px", letterSpacing: -.3 }}>
-        Réseau de Soins
+        {isBasique ? "Pharmacies partenaires" : "Réseau de Soins"}
       </h1>
       <p style={{ fontSize: 13, color: "#64748B", margin: "0 0 16px" }}>
-        {providers.length} établissements partenaires Awoundjô
+        {providers.length} {isBasique ? "pharmacies partenaires — 50 % de réduction sur les médicaments éligibles" : "établissements partenaires Awoundjô"}
       </p>
+
+      {isBasique && (
+        <div style={{ background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 14, padding: "12px 14px", marginBottom: 14, fontSize: 12, color: "#1D4ED8", lineHeight: 1.6 }}>
+          Votre formule Basique couvre la <strong>téléconsultation</strong> et les <strong>médicaments en pharmacie</strong> (50 %).
+          Les cliniques, hôpitaux et laboratoires ne sont pas inclus. Pour y accéder, passez à une formule d'un gestionnaire maladie.
+        </div>
+      )}
 
       {/* Recherche */}
       <div style={{ position: "relative", marginBottom: 10 }}>
@@ -67,9 +87,9 @@ export default function ClientReseau() {
         {cities.map((c) => <option key={c}>{c}</option>)}
       </select>
 
-      {/* Filtres type */}
-      <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 14 }}>
-        {TYPES.map((t) => (
+      {/* Filtres type (masqués si un seul type est accessible) */}
+      {types.length > 1 && <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 14 }}>
+        {types.map((t) => (
           <button key={t.id} onClick={() => setFilter(t.id)} style={{
             padding: "8px 14px", borderRadius: 20, border: "none",
             background: filter === t.id ? "linear-gradient(135deg,#1a56db,#1e40af)" : "#fff",
@@ -82,7 +102,7 @@ export default function ClientReseau() {
             {t.icon} {t.label}
           </button>
         ))}
-      </div>
+      </div>}
 
       <p style={{ fontSize: 12, color: "#94A3B8", marginBottom: 10, fontWeight: 500 }}>
         {filtered.length} résultat{filtered.length > 1 ? "s" : ""}

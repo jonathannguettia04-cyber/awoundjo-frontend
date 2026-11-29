@@ -29,6 +29,7 @@ const SECTIONS = [
       { icon: "🌍", label: "Ambassadeurs Diaspora",       path: `${ADMIN_BASE}/diaspora`,                desc: "Gérer le réseau ambassadeurs" },
       { icon: "⛪", label: "Ambassadeurs Fédérations",    path: `${ADMIN_BASE}/federation`,              desc: "Gérer fédérations & églises" },
       { icon: "💼", label: "Réseau Business",             path: `${ADMIN_BASE}/business`,                desc: "Directrices, Leaders, Superviseurs" },
+      { icon: "🛡️", label: "Gestionnaires maladie",       path: `${ADMIN_BASE}/gestionnaires`,           desc: "Novelia / Vitalis : valider les contrats" },
       { icon: "📣", label: "Notifications Broadcast",    path: `${ADMIN_BASE}/broadcasts`,              desc: "Envoyer des messages à tous les clients" },
     ],
   },

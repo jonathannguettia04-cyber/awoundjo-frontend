@@ -8,7 +8,7 @@ import Footer from "../../components/shared/Footer";
 import WhatsAppFloat from "../../components/shared/WhatsAppFloat";
 import ResponsiveStyles from "../../components/shared/ResponsiveStyles";
 import VideoPitch from "../../components/shared/VideoPitch";
-import { FORMULE_BASIQUE } from "../../data/constants";
+import { FORMULE_BASIQUE, GRILLE_BASIQUE } from "../../data/constants";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 
@@ -30,12 +30,23 @@ const METHODES = [
 ];
 
 // Total de la première année = adhésion + montant (chaînes "6 000" → nombres)
-const num = (s) => Number(String(s).replace(/\s/g, ""));
-const fmt = (n) => n.toLocaleString("fr-FR").replace(/ /g, " ");
+const fmt = (n) => n.toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
+
+// Dates d'échéance : 1er versement le 5 du mois suivant, 2e le mois d'après
+const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function echeances(from = new Date()) {
+  const d1 = new Date(from.getFullYear(), from.getMonth() + 1, 5);
+  const d2 = new Date(from.getFullYear(), from.getMonth() + 2, 5);
+  const f = (d) => `5 ${MOIS[d.getMonth()]} ${d.getFullYear()}`;
+  return [f(d1), f(d2)];
+}
 
 export default function FormuleBasique() {
   const B = FORMULE_BASIQUE;
-  const TOTAL = num(B.prix_unique) + num(B.frais_adhesion);
+  const [nb, setNb] = useState(1);
+  const G = GRILLE_BASIQUE.find((g) => g.personnes === nb) || GRILLE_BASIQUE[0];
+  const TOTAL = G.total;
+  const [ech1, ech2] = echeances();
   const [params] = useSearchParams();
   const retour = params.get("paiement"); // "ok" | "echec" (retour de Jeko)
 
@@ -53,13 +64,12 @@ export default function FormuleBasique() {
     return () => clearTimeout(t);
   }, []);
 
-  const MENS = num(B.mensualite);
   const OPTIONS = [
-    { id: "tout",         label: "Tout payer maintenant",         montant: TOTAL,           note: `${B.frais_adhesion} F d'adhésion + ${B.prix_unique} F` },
-    { id: "adhesion",     label: "L'adhésion seule",              montant: num(B.frais_adhesion), note: "les 35 000 F plus tard" },
-    { id: "unique",       label: "Les 35 000 F en une fois",      montant: num(B.prix_unique), note: "sans l'adhésion" },
-    { id: "mensualite_1", label: "1re mensualité",                montant: MENS,            note: `sur ${B.mensualites} de ${B.mensualite} F` },
-    { id: "mensualite_2", label: "2e mensualité",                 montant: MENS,            note: `sur ${B.mensualites} de ${B.mensualite} F` },
+    { id: "tout",         label: "Tout payer maintenant",     montant: TOTAL,        note: `${fmt(G.adhesion)} F d'adhésion + ${fmt(G.solde)} F` },
+    { id: "adhesion",     label: "L'adhésion seule",          montant: G.adhesion,   note: "le solde ensuite, en 2 versements" },
+    { id: "solde",        label: "Le solde en une fois",      montant: G.solde,      note: `${fmt(G.solde)} F, sans l'adhésion` },
+    { id: "mensualite_1", label: "1er versement",             montant: G.versement,  note: `sur 2 de ${fmt(G.versement)} F, avant le ${ech1}` },
+    { id: "mensualite_2", label: "2e versement",              montant: G.versement,  note: `sur 2 de ${fmt(G.versement)} F, avant le ${ech2}` },
   ];
   const [versement, setVersement] = useState("tout");
   const choix = OPTIONS.find((o) => o.id === versement) || OPTIONS[0];
@@ -84,7 +94,7 @@ export default function FormuleBasique() {
         method: "POST",
         body: JSON.stringify({
           amount: montantChoisi,
-          description: `Formule Basique Awoundjô — ${choix.label} (${montantChoisi} F)`,
+          description: `Formule Basique Awoundjô ${G.label} — ${choix.label} (${montantChoisi} F)`,
           client_name: form.name.trim(),
           client_phone: form.phone.trim(),
           client_email: form.email.trim() || undefined,
@@ -96,12 +106,15 @@ export default function FormuleBasique() {
             email: form.email.trim() || undefined,
             city: form.city.trim() || undefined,
             formule_souhaitee: "BASIQUE",
-            composition_souhaitee: "solo",
+            composition_souhaitee: nb === 1 ? "solo" : `${nb}_personnes`,
+            nb_personnes: nb,
             montant_reservation: montantChoisi,
             versement,
             montant_total_formule: TOTAL,
-            montant_unique: num(B.prix_unique),
-            montant_adhesion: num(B.frais_adhesion),
+            montant_unique: G.solde,
+            montant_solde: G.solde,
+            montant_versement: G.versement,
+            montant_adhesion: G.adhesion,
             parrain_code: form.parrain.trim() || undefined,
           },
           jeko_method: methode,
@@ -181,6 +194,19 @@ export default function FormuleBasique() {
           .awj-fb .offer .btn-navy { width:100%; }
           .awj-fb .offer .steps { margin:22px 0 20px; padding-left:20px; display:grid; gap:10px; font-size:16px; color:#E2EEF8; }
 
+          .awj-fb .grid-tab { width:100%; border-collapse:collapse; margin-top:32px; background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; font-size:16px; }
+          .awj-fb .grid-tab th, .awj-fb .grid-tab td { padding:14px 16px; text-align:right; border-bottom:1px solid var(--line); }
+          .awj-fb .grid-tab th:first-child, .awj-fb .grid-tab td:first-child { text-align:left; }
+          .awj-fb .grid-tab thead th { background:var(--ink); color:#fff; font-size:14px; font-weight:700; border:none; }
+          .awj-fb .grid-tab tbody tr:last-child td { border-bottom:none; }
+          .awj-fb .grid-tab td:last-child { font-weight:800; color:var(--navy); }
+          .awj-fb .grid-tab tr.sel td { background:#E9F2FB; }
+          .awj-fb .grid-tab .pick { font:inherit; font-weight:700; background:none; border:none; color:var(--navy); cursor:pointer; padding:0; text-decoration:underline; }
+          .awj-fb .excl { margin-top:28px; padding:20px 24px; border:1px dashed var(--line); border-radius:14px; background:#fff; color:var(--grey); font-size:16px; }
+          .awj-fb .excl b { color:var(--ink); }
+          .awj-fb .pay .sizes { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+          .awj-fb .pay .sizes button { font:inherit; font-weight:800; font-size:16px; padding:12px 0; border-radius:10px; border:2px solid var(--line); background:#fff; color:var(--grey); cursor:pointer; }
+          .awj-fb .pay .sizes button[aria-pressed=true] { border-color:var(--navy); color:var(--navy); background:#E9F2FB; }
           .awj-fb .avantages { list-style:none; margin:36px 0 0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:0 48px; }
           .awj-fb .avantages li { padding:20px 0 20px 34px; border-top:1px solid var(--line); position:relative; font-size:17px; font-weight:600; }
           .awj-fb .avantages li::before { content:""; position:absolute; left:0; top:27px; width:14px; height:14px; border-radius:4px; background:var(--green); }
@@ -224,6 +250,8 @@ export default function FormuleBasique() {
           .awj-fb .notice.ok { background:#E5F6EE; color:#00593A; }
           .awj-fb .notice.ko { background:#FDECEA; color:#8A1C12; }
           @media (max-width:760px) {
+            .awj-fb .grid-tab { font-size:14px; }
+            .awj-fb .grid-tab th, .awj-fb .grid-tab td { padding:10px 8px; }
             .awj-fb .pay-grid { grid-template-columns:1fr; gap:32px; }
             .awj-fb .pay .row2 { grid-template-columns:1fr; }
             .awj-fb .hero { padding:104px 0 64px; }
@@ -236,14 +264,14 @@ export default function FormuleBasique() {
         {/* ── Haut de page ── */}
         <header className="hero">
           <div className="wrap">
-            <span className="pill">Nouveau, dès le 1er décembre</span>
+            <span className="pill">Mutuelle santé 2027</span>
             <h1>La Formule Basique</h1>
             <p className="sub">
-              Payez moins vos soins sur le réseau existant Awoundjô : pharmacies, cliniques et hôpitaux partenaires.
+              Consultez un médecin en ligne et achetez vos médicaments en pharmacie à moitié prix, pour vous et votre foyer.
             </p>
             <div className="big">
-              <div>{B.reduction_pharmacie}<span>de réduction en pharmacie</span></div>
-              <div>{B.remise_clinique_hopital}<span>de remise en clinique et à l'hôpital</span></div>
+              <div>{B.reduction_teleconsultation}<span>sur les téléconsultations</span></div>
+              <div>{B.reduction_pharmacie}<span>sur les médicaments en pharmacie</span></div>
             </div>
           </div>
         </header>
@@ -251,7 +279,7 @@ export default function FormuleBasique() {
         {/* ── Vidéo ── */}
         <VideoPitch
           title="La Formule Basique en 14 secondes"
-          text="50 % de réduction en pharmacie, clinique et hôpital sur le réseau Awoundjô. Un seul paiement."
+          text="50 % sur les téléconsultations et 50 % sur les médicaments en pharmacie. Adhésion unique pour tout le foyer."
           ctaLabel="Payer maintenant"
           ctaTo="#payer"
           secondaryLabel="Voir les 4 formules 2027"
@@ -261,42 +289,27 @@ export default function FormuleBasique() {
         {/* ── L'offre ── */}
         <section className="sec" id="offres">
           <div className="wrap">
-            <h2>Une seule offre, vous payez à votre rythme</h2>
-            <p className="lede">{B.prix_unique} F en un seul paiement ou en {B.mensualites} mensualités de {B.mensualite} F, plus {B.frais_adhesion} F d'adhésion que vous pouvez régler à part. L'offre couvre uniquement la personne qui paie.</p>
+            <h2>Un tarif selon la taille de votre foyer</h2>
+            <p className="lede">L'adhésion de {B.frais_adhesion} F se paie une seule fois, quel que soit le nombre de personnes. Le solde se règle en 2 versements égaux : {B.echeances}.</p>
 
-            <div className="offers">
-              {B.offres.map((o) => {
-                const total = num(o.adhesion) + num(o.montant);
-                return (
-                  <article className="offer" key={o.id}>
-                    <h3>{o.label}</h3>
-                    <div className="amount">{o.montant}<small>F</small></div>
-                    <p className="detail">en 1 paiement ou {B.mensualites} mensualités</p>
-                    <dl>
-                      <div><dt>Adhésion (à part)</dt><dd>{o.adhesion} F</dd></div>
-                      <div><dt>{o.montant} F en 1 fois</dt><dd>{o.montant} F</dd></div>
-                      <div><dt>ou {B.mensualites} mensualités</dt><dd>{B.mensualites} x {B.mensualite} F</dd></div>
-                      <div><dt>Total à régler</dt><dd>{fmt(total)} F</dd></div>
-                    </dl>
-                    <a href="#payer" className="btn btn-navy">
-                      Payer {fmt(total)} F
-                    </a>
-                  </article>
-                );
-              })}
+            <table className="grid-tab">
+              <thead>
+                <tr><th>Foyer</th><th>Adhésion</th><th>2 versements de</th><th>Total 12 mois</th></tr>
+              </thead>
+              <tbody>
+                {GRILLE_BASIQUE.map((g) => (
+                  <tr key={g.personnes} className={g.personnes === nb ? "sel" : ""}>
+                    <td><button type="button" className="pick" onClick={() => { setNb(g.personnes); document.getElementById("payer")?.scrollIntoView({ behavior: "smooth" }); }}>{g.label}</button></td>
+                    <td>{fmt(g.adhesion)} F</td>
+                    <td>{fmt(g.versement)} F</td>
+                    <td>{fmt(g.total)} F</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
 
-              <article className="offer alt">
-                <h3>Activez vos réductions</h3>
-                <div className="amount">{B.parrainages_requis}<small>parrainages</small></div>
-                <p className="detail">de personnes qui ont payé leurs {B.prix_unique} F</p>
-                <ol className="steps">
-                  <li>Vous réglez {B.prix_unique} F + {B.frais_adhesion} F d'adhésion.</li>
-                  <li>Vous partagez votre lien de parrainage depuis votre espace adhérent.</li>
-                  <li>{B.parrainages_requis} personnes parrainées règlent leurs {B.prix_unique} F.</li>
-                  <li>Vos réductions de 50 % s'activent.</li>
-                </ol>
-                <p className="detail">Un parrainage compte seulement quand le paiement du filleul est confirmé.</p>
-              </article>
+            <div className="excl">
+              <b>Non couvert par la Formule Basique :</b> {B.exclusions.join(", ").toLowerCase()}. Pour ces soins, choisissez un gestionnaire maladie.
             </div>
           </div>
         </section>
@@ -306,7 +319,7 @@ export default function FormuleBasique() {
           <div className="wrap">
             {retour === "ok" && (
               <div className="notice ok" role="status">
-                Paiement reçu, merci. S'il vous reste un versement à régler (adhésion ou mensualité), revenez ici avec le même numéro de téléphone. Notre équipe vous contacte sur ce numéro pour activer votre carte. Pour débloquer vos réductions, parrainez {B.parrainages_requis} personnes qui paient leurs {B.prix_unique} F.
+                Paiement reçu, merci. S'il vous reste un versement à régler (adhésion ou mensualité), revenez ici avec le même numéro de téléphone. Notre équipe vous contacte sur ce numéro pour activer votre carte.
               </div>
             )}
             {retour === "echec" && (
@@ -340,6 +353,15 @@ export default function FormuleBasique() {
                   </label>
 
                   <div>
+                    <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Nombre de personnes à couvrir</div>
+                    <div className="sizes">
+                      {GRILLE_BASIQUE.map((g) => (
+                        <button key={g.personnes} type="button" aria-pressed={nb === g.personnes} onClick={() => setNb(g.personnes)}>{g.personnes}</button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
                     <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Que souhaitez-vous payer maintenant ?</div>
                     <div className="opts" role="radiogroup" aria-label="Montant à payer">
                       {OPTIONS.map((o) => (
@@ -362,7 +384,7 @@ export default function FormuleBasique() {
 
                   <label className="agree">
                     <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-                    <span>J'accepte les <a href="/politiques#cgu" style={{ color: "var(--navy)", fontWeight: 700 }}>conditions générales d'utilisation</a>. Je comprends que les réductions s'activent après {B.parrainages_requis} parrainages payants.</span>
+                    <span>J'accepte les <a href="/politiques#cgu" style={{ color: "var(--navy)", fontWeight: 700 }}>conditions générales d'utilisation</a>. Je comprends que la Formule Basique couvre uniquement la téléconsultation et les médicaments en pharmacie (50 %).</span>
                   </label>
                   {errors.agreed && <span className="err">{errors.agreed}</span>}
                   {feedback && <div className="notice ko" role="alert" style={{ marginBottom: 0 }}>{feedback.msg}</div>}
@@ -377,11 +399,12 @@ export default function FormuleBasique() {
                 <h3>Votre commande</h3>
                 <dl>
                   <div><dt>Ce paiement</dt><dd>{fmt(montantChoisi)} F</dd></div>
-                  <div><dt>Adhésion</dt><dd>{B.frais_adhesion} F</dd></div>
-                  <div><dt>Formule (1 ou {B.mensualites} fois)</dt><dd>{B.prix_unique} F</dd></div>
+                  <div><dt>Foyer</dt><dd>{G.label}</dd></div>
+                  <div><dt>Adhésion (une fois)</dt><dd>{fmt(G.adhesion)} F</dd></div>
+                  <div><dt>Solde (2 x {fmt(G.versement)} F)</dt><dd>{fmt(G.solde)} F</dd></div>
                   <div><dt>Total de la formule</dt><dd>{fmt(TOTAL)} F</dd></div>
                 </dl>
-                <p>Payez l'adhésion à part, puis les {B.prix_unique} F en une fois ou en {B.mensualites} mensualités de {B.mensualite} F. Pour la suite, utilisez le même numéro de téléphone. 50 % de réduction en pharmacie, clinique et hôpital dès que vos {B.parrainages_requis} filleuls ont payé leur formule complète.</p>
+                <p>Payez l'adhésion, puis le solde en 2 versements égaux ({ech1} puis {ech2}). Pour chaque versement, utilisez le même numéro de téléphone. Avantages : 50 % sur les téléconsultations et sur les médicaments en pharmacie.</p>
               </aside>
             </div>
           </div>
@@ -402,13 +425,12 @@ export default function FormuleBasique() {
           <div className="wrap">
             <h2>Besoin d'une couverture plus large ?</h2>
             <p>
-              Les formules Classic, Aisance, Harmony et Premium couvrent de 80 % à 100 % de vos soins en 2027.
-              La réservation de votre place est ouverte dès maintenant pour 15 000 F.
+              Avec un gestionnaire maladie (Novelia ou Vitalis), les formules Classic, Aisance, Harmony et Premium couvrent de 80 % à 100 % de vos soins, y compris cliniques, hôpitaux et laboratoires. Vous pouvez aussi passer à un gestionnaire depuis votre espace adhérent.
             </p>
             <div className="acts">
               <Link to="/adhesion?type=reservation" className="btn btn-gold">Réserver ma place 2027</Link>
               <Link to="/formules" className="btn btn-line">Comparer les 4 formules</Link>
-              <Link to="/reseau" className="btn btn-line">Voir le réseau de soins</Link>
+              <Link to="/reseau" className="btn btn-line">Voir les pharmacies partenaires</Link>
             </div>
           </div>
         </section>

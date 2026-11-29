@@ -49,45 +49,53 @@ export const PLANS = [
   },
 ];
 
-// ── Formule Basique (nouvelle offre, réseau de soins existant) ──
-// Structure différente des 3 formules ci-dessus : pas de cotisation mensuelle,
-// frais d'adhésion + montant payable en 3 versements/mensualités, et des
-// réductions sur le réseau de soins existant (pharmacies, cliniques, hôpitaux)
-// plutôt qu'un pourcentage de couverture fixe.
+// ── Formule Basique 2027 (seul plan Awoundjô) ──
+// Conforme à la Politique générale 2027 : téléconsultation 50 % + médicaments
+// en pharmacie 50 %. Pas de cliniques, hôpitaux, laboratoires, examens ni
+// dentaire. Parrainage NON obligatoire. Adhésion unique par foyer, solde en
+// 2 versements égaux. Toute la grille est dérivée de GRILLE_BASIQUE.
+export const GRILLE_BASIQUE = [
+  { personnes: 1, label: "1 personne",  adhesion: 6000, solde: 35000,  versement: 17500 },
+  { personnes: 2, label: "2 personnes", adhesion: 6000, solde: 66000,  versement: 33000 },
+  { personnes: 3, label: "3 personnes", adhesion: 6000, solde: 96000,  versement: 48000 },
+  { personnes: 4, label: "4 personnes", adhesion: 6000, solde: 124000, versement: 62000 },
+  { personnes: 5, label: "5 personnes", adhesion: 6000, solde: 150000, versement: 75000 },
+].map((g) => ({ ...g, total: g.adhesion + g.solde }));
+
 export const FORMULE_BASIQUE = {
   name: "Basique",
   color: "#2D3748",
-  badge: "Nouveau",
+  badge: "Formule Basique",
   reduction_pharmacie: "50%",
-  remise_clinique_hopital: "50%",
-  reseau: "Réseau de soins existant Awoundjô",
-  frais_adhesion: "6 000",
-  prix_unique: "35 000",            // paiement unique, hors adhésion
-  total: "41 000",                  // 35 000 + 6 000 d'adhésion
-  mensualites: 2,                   // les 35 000 F peuvent aussi se payer en 2 mensualités
+  reduction_teleconsultation: "50%",
+  reseau: "Téléconsultation et pharmacies partenaires",
+  frais_adhesion: "6 000",          // une seule fois par foyer
+  mensualites: 2,                   // solde en 2 versements égaux
+  grille: GRILLE_BASIQUE,
+  // Échéances : 1er versement le 5 du mois suivant l'adhésion, 2e le mois d'après
+  echeances: "1er versement le 5 du mois suivant l'adhésion, 2e versement le mois d'après",
+  // Compatibilité (1 personne) pour les pages qui lisent encore ces clés
+  prix_unique: "35 000",
+  total: "41 000",
   mensualite: "17 500",
-  adhesion_a_part: true,            // l'adhésion (6 000 F) peut être réglée séparément
-  parrainages_requis: 3,            // filleuls AYANT PAYÉ leurs 35 000 F pour débloquer la consommation
-  couvre: "La personne qui paie uniquement (pas d'offre famille pour le moment)",
-  // Une seule offre (conservée sous forme de tableau pour les pages qui font offres.map)
-  offres: [
-    {
-      id: "unique",
-      label: "Une personne",
-      adhesion: "6 000",
-      montant: "35 000",
-      versements: 2,
-      versement_unitaire: "17 500",
-      frequence: "paiement unique ou en 2 mensualités de 17 500 F",
-    },
-  ],
+  offres: GRILLE_BASIQUE.map((g) => ({
+    id: `p${g.personnes}`, label: g.label, adhesion: "6 000",
+    montant: g.solde.toLocaleString("fr-FR"), versements: 2,
+    versement_unitaire: g.versement.toLocaleString("fr-FR"),
+  })),
+  couvre: "Vous et votre foyer, jusqu'à 5 personnes",
   avantages: [
-    "50% de réduction en pharmacies partenaires",
-    "50% de remise en cliniques et hôpitaux partenaires",
-    "Utilise le réseau de soins existant Awoundjô",
-    "35 000 F en paiement unique ou en 2 mensualités de 17 500 F",
-    "Adhésion de 6 000 F réglable à part",
-    "Réductions activées après 3 parrainages payants",
+    "50 % de remise sur les téléconsultations",
+    "50 % de réduction sur les médicaments en pharmacies partenaires",
+    "Adhésion de 6 000 F payée une seule fois pour tout le foyer",
+    "Solde en 2 versements égaux",
+    "Parrainage facultatif",
+    "Durée : 12 mois",
+  ],
+  exclusions: [
+    "Cliniques et hôpitaux",
+    "Laboratoires et examens",
+    "Dentaire",
   ],
 };
 

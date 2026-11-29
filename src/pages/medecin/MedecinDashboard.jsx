@@ -2,6 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { medecinAuthAPI, medecinTeleAPI } from "../../medecinApi";
 
+const SPECIALITES = [
+  "Médecine générale", "Pédiatrie", "Gynécologie-obstétrique", "Cardiologie", "Dermatologie",
+  "Ophtalmologie", "ORL", "Médecine interne", "Psychiatrie", "Autre",
+];
+
 const STATUS = {
   pending:     { label: "En attente",  color: "#D97706", bg: "#FFFBEB" },
   in_progress: { label: "En cours",    color: "#0891B2", bg: "#ECFEFF" },
@@ -23,6 +28,7 @@ export default function MedecinDashboard() {
 
 // ──────────────────────────────────────────────────────────────
 function Login({ onLogin }) {
+  const [mode, setMode] = useState("login"); // "login" | "request" | "sent"
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -37,6 +43,10 @@ function Login({ onLogin }) {
     finally { setLoading(false); }
   };
 
+  if (mode !== "login") {
+    return <RequestAccess sent={mode === "sent"} onSent={() => setMode("sent")} onBack={() => setMode("login")} />;
+  }
+
   return (
     <div style={{ minHeight: "100vh", background: "#F8FAFC", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Poppins',sans-serif", padding: 20 }}>
       <div style={{ background: "#fff", borderRadius: 20, padding: 32, width: "100%", maxWidth: 380, boxShadow: "0 8px 30px rgba(0,0,0,.08)" }}>
@@ -47,6 +57,75 @@ function Login({ onLogin }) {
         <input placeholder="Mot de passe" type="password" value={password} onChange={e => setPassword(e.target.value)} style={{ ...ls.input, marginTop: 12, marginBottom: 20 }} />
         <button onClick={submit} disabled={loading} style={{ ...ls.btnPrimary, width: "100%", opacity: loading ? .7 : 1 }}>
           {loading ? "Connexion..." : "Se connecter"}
+        </button>
+        <button onClick={() => setMode("request")} style={{ width: "100%", marginTop: 14, background: "none", border: "none", color: "#0891B2", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Poppins',sans-serif" }}>
+          Pas encore de compte ? Demander un accès
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────
+// Demande d'accès : le compte est créé après validation par la mutuelle
+function RequestAccess({ sent, onSent, onBack }) {
+  const [f, setF] = useState({ name: "", specialty: "", custom: "", order_number: "", phone: "", email: "", city: "" });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const set = k => e => setF({ ...f, [k]: e.target.value });
+
+  const submit = async () => {
+    const specialty = f.specialty === "Autre" ? f.custom.trim() : f.specialty;
+    if (!f.name.trim() || !f.phone.trim() || !specialty)
+      return setError("Nom, téléphone et spécialité sont requis.");
+    setError(""); setLoading(true);
+    try {
+      await medecinAuthAPI.requestAccess({
+        type: "medecin_teleconsult",
+        name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || null,
+        city: f.city.trim() || null, specialty, order_number: f.order_number.trim() || null,
+      });
+      onSent();
+    } catch (e) { setError(e.response?.data?.error || "Erreur d'envoi"); }
+    finally { setLoading(false); }
+  };
+
+  const wrap = { minHeight: "100vh", background: "#F8FAFC", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Poppins',sans-serif", padding: 20 };
+  const card = { background: "#fff", borderRadius: 20, padding: 32, width: "100%", maxWidth: 420, boxShadow: "0 8px 30px rgba(0,0,0,.08)" };
+
+  if (sent) return (
+    <div style={wrap}><div style={{ ...card, textAlign: "center" }}>
+      <div style={{ fontSize: 42 }}>✅</div>
+      <h2 style={{ fontSize: 18, fontWeight: 800, color: "#0F172A", margin: "10px 0 6px" }}>Demande envoyée</h2>
+      <p style={{ fontSize: 13, color: "#64748B", lineHeight: 1.6, margin: "0 0 20px" }}>
+        La mutuelle va étudier votre profil (spécialité, informations professionnelles).
+        Vous recevrez vos identifiants de connexion après validation.
+      </p>
+      <button onClick={onBack} style={{ ...ls.btnPrimary, width: "100%" }}>Retour à la connexion</button>
+    </div></div>
+  );
+
+  return (
+    <div style={wrap}>
+      <div style={card}>
+        <h1 style={{ fontSize: 20, fontWeight: 800, color: "#0F172A", margin: "0 0 4px" }}>👨‍⚕️ Demander un accès</h1>
+        <p style={{ fontSize: 13, color: "#64748B", margin: "0 0 20px" }}>Médecin partenaire — téléconsultation Awoundjô</p>
+        {error && <div style={{ background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 12, padding: "10px 14px", color: "#DC2626", fontSize: 13, marginBottom: 14 }}>⚠️ {error}</div>}
+        <input placeholder="Nom complet *" value={f.name} onChange={set("name")} style={ls.input} />
+        <select value={f.specialty} onChange={set("specialty")} style={{ ...ls.input, marginTop: 10 }}>
+          <option value="">Spécialité *</option>
+          {SPECIALITES.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        {f.specialty === "Autre" && <input placeholder="Précisez votre spécialité *" value={f.custom} onChange={set("custom")} style={{ ...ls.input, marginTop: 10 }} />}
+        <input placeholder="N° d'ordre des médecins" value={f.order_number} onChange={set("order_number")} style={{ ...ls.input, marginTop: 10 }} />
+        <input placeholder="Téléphone *" value={f.phone} onChange={set("phone")} style={{ ...ls.input, marginTop: 10 }} />
+        <input placeholder="Email" type="email" value={f.email} onChange={set("email")} style={{ ...ls.input, marginTop: 10 }} />
+        <input placeholder="Ville" value={f.city} onChange={set("city")} style={{ ...ls.input, marginTop: 10, marginBottom: 20 }} />
+        <button onClick={submit} disabled={loading} style={{ ...ls.btnPrimary, width: "100%", opacity: loading ? .7 : 1 }}>
+          {loading ? "Envoi..." : "Envoyer ma demande"}
+        </button>
+        <button onClick={onBack} style={{ width: "100%", marginTop: 12, background: "none", border: "none", color: "#64748B", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'Poppins',sans-serif" }}>
+          ← Retour à la connexion
         </button>
       </div>
     </div>

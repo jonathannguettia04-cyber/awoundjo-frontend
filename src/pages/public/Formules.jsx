@@ -6,7 +6,7 @@ import Nav from "../../components/shared/Nav";
 import Footer from "../../components/shared/Footer";
 import WhatsAppFloat from "../../components/shared/WhatsAppFloat";
 import ResponsiveStyles from "../../components/shared/ResponsiveStyles";
-import { C, GESTIONNAIRE_PLANS, GESTIONNAIRE_NOTE, FORMULE_BASIQUE, CONTACT } from "../../data/constants";
+import { C, GESTIONNAIRE_PLANS, GESTIONNAIRE_NOTE, FORMULE_BASIQUE, GRILLE_BASIQUE, CONTACT } from "../../data/constants";
 
 const waBasiqueLink = (offre) =>
   `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(
@@ -236,89 +236,64 @@ export default function Formules() {
         </section>
       )}
 
-      {/* ── FORMULE BASIQUE (offre distincte, réseau existant) ── */}
+      {/* ── FORMULE BASIQUE (seul plan Awoundjô, 2027) ── */}
       <section id="basique" style={{ background: C.white, padding: "80px 24px" }}>
         <div style={{ maxWidth: 1000, margin: "0 auto" }}>
-          <div style={{ textAlign: "center", marginBottom: 44 }}>
-            <div style={{ fontFamily: "Inter, sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: 2, color: C.gold, marginBottom: 12, textTransform: "uppercase" }}>
-              {FORMULE_BASIQUE.badge} — à partir du 1er décembre
-            </div>
+          <div style={{ textAlign: "center", marginBottom: 40 }}>
             <h2 style={{ fontFamily: "Playfair Display, serif", fontWeight: 700, fontSize: "clamp(1.5rem, 3vw, 2.2rem)", color: C.slate, margin: "0 0 14px" }}>
               Formule {FORMULE_BASIQUE.name}
             </h2>
             <p style={{ fontFamily: "Inter, sans-serif", fontSize: 15, color: C.gray, maxWidth: 560, margin: "0 auto", lineHeight: 1.7 }}>
-              {FORMULE_BASIQUE.reduction_pharmacie} de réduction en pharmacies et {FORMULE_BASIQUE.remise_clinique_hopital} de remise en cliniques et hôpitaux — sur le {FORMULE_BASIQUE.reseau.toLowerCase()}.
+              {FORMULE_BASIQUE.reduction_teleconsultation} sur les téléconsultations et {FORMULE_BASIQUE.reduction_pharmacie} sur les médicaments en pharmacies partenaires, pour vous et votre foyer (jusqu'à 5 personnes).
             </p>
           </div>
 
-          <div className="awj-grid-2" style={{ gap: 24, marginBottom: 32 }}>
-            {FORMULE_BASIQUE.offres.map(o => (
-              <div key={o.id} style={{
-                borderRadius: 22, background: C.cream, border: `1.5px solid ${C.greenPale}`,
-                padding: "30px 28px", display: "flex", flexDirection: "column",
-              }}>
-                <div style={{ fontFamily: "Inter, sans-serif", fontSize: 11, fontWeight: 700, color: C.gray, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 10 }}>
-                  {o.label}
-                </div>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
-                  <span style={{ fontFamily: "Playfair Display, serif", fontWeight: 900, fontSize: 36, color: C.slate }}>{o.montant} F</span>
-                </div>
-                <div style={{ fontFamily: "Inter, sans-serif", fontSize: 13, color: C.gray, marginBottom: 18 }}>
-                  {FORMULE_BASIQUE.prix_unique} F en paiement unique ou en 2 mensualités de {FORMULE_BASIQUE.mensualite} F. Adhésion de {o.adhesion} F réglable à part, soit {FORMULE_BASIQUE.total} F au total. Couvre uniquement la personne qui paie.
-                </div>
-                <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px", flexGrow: 1 }}>
-                  {FORMULE_BASIQUE.avantages.map(a => (
-                    <li key={a} style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: "Inter, sans-serif", fontSize: 13.5, color: C.slate, marginBottom: 10 }}>
-                      <span style={{
-                        width: 20, height: 20, borderRadius: "50%", flexShrink: 0,
-                        background: `${FORMULE_BASIQUE.color}18`, color: FORMULE_BASIQUE.color,
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        fontSize: 11, fontWeight: 800,
-                      }}>✓</span>
-                      {a}
-                    </li>
+          <div style={{ overflowX: "auto", marginBottom: 24 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "Inter, sans-serif", fontSize: 14.5, color: C.slate, minWidth: 460 }}>
+              <thead>
+                <tr style={{ background: C.slate, color: "#FFFFFF" }}>
+                  {["Foyer", "Adhésion (une fois)", "2 versements de", "Total 12 mois"].map((h, i) => (
+                    <th key={h} style={{ padding: "13px 14px", textAlign: i === 0 ? "left" : "right", fontWeight: 700, fontSize: 13 }}>{h}</th>
                   ))}
-                </ul>
-                <a href={waBasiqueLink(o.label)} target="_blank" rel="noopener noreferrer" style={{
-                  display: "block", textAlign: "center",
-                  background: FORMULE_BASIQUE.color, color: "#FFFFFF",
-                  fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: 15,
-                  padding: "15px", borderRadius: 12, textDecoration: "none",
-                }}>Souscrire à la Formule Basique →</a>
-              </div>
-            ))}
-
-            {/* Condition de consommation */}
-            <div style={{
-              borderRadius: 22, background: C.slate, color: "#FFFFFF",
-              padding: "30px 28px", display: "flex", flexDirection: "column",
-            }}>
-              <div style={{ fontFamily: "Inter, sans-serif", fontSize: 11, fontWeight: 700, color: C.gold, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 10 }}>
-                Pour profiter des réductions
-              </div>
-              <div style={{ fontFamily: "Playfair Display, serif", fontWeight: 900, fontSize: 30, lineHeight: 1.2, marginBottom: 12 }}>
-                Parrainez {FORMULE_BASIQUE.parrainages_requis} personnes
-              </div>
-              <p style={{ fontFamily: "Inter, sans-serif", fontSize: 14, color: "#CBD5E0", lineHeight: 1.7, margin: "0 0 18px" }}>
-                La consommation est débloquée dès que {FORMULE_BASIQUE.parrainages_requis} personnes que vous avez parrainées ont réglé leurs {FORMULE_BASIQUE.prix_unique} F.
-                Un parrainage compte seulement une fois le paiement du filleul confirmé.
-              </p>
-              <ol style={{ margin: "0 0 24px", paddingLeft: 20, flexGrow: 1, fontFamily: "Inter, sans-serif", fontSize: 13.5, color: "#E2E8F0", lineHeight: 1.7 }}>
-                <li>Vous réglez {FORMULE_BASIQUE.prix_unique} F (en 1 ou 2 fois) + {FORMULE_BASIQUE.frais_adhesion} F d'adhésion.</li>
-                <li>Vous partagez votre lien de parrainage.</li>
-                <li>{FORMULE_BASIQUE.parrainages_requis} filleuls règlent leurs {FORMULE_BASIQUE.prix_unique} F.</li>
-                <li>Vos réductions de 50 % s'activent.</li>
-              </ol>
-              <Link to="/formule-basique" style={{
-                display: "block", textAlign: "center", border: "1.5px solid rgba(255,255,255,0.4)",
-                color: "#FFFFFF", fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: 14,
-                padding: "13px", borderRadius: 12, textDecoration: "none",
-              }}>Tout savoir sur la Formule Basique</Link>
-            </div>
+                </tr>
+              </thead>
+              <tbody>
+                {GRILLE_BASIQUE.map((g) => (
+                  <tr key={g.personnes} style={{ borderBottom: `1px solid ${C.greenPale}` }}>
+                    <td style={{ padding: "13px 14px", fontWeight: 600 }}>{g.label}</td>
+                    <td style={{ padding: "13px 14px", textAlign: "right" }}>{g.adhesion.toLocaleString("fr-FR")} F</td>
+                    <td style={{ padding: "13px 14px", textAlign: "right" }}>{g.versement.toLocaleString("fr-FR")} F</td>
+                    <td style={{ padding: "13px 14px", textAlign: "right", fontWeight: 800 }}>{g.total.toLocaleString("fr-FR")} F</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
-          <p style={{ textAlign: "center", fontFamily: "Inter, sans-serif", fontSize: 12, color: C.gray, maxWidth: 600, margin: "0 auto" }}>
-            La Formule Basique utilise le réseau de soins existant Awoundjô (pharmacies, cliniques et hôpitaux partenaires). Tarifs en FCFA.
+          <ul style={{ listStyle: "none", padding: 0, margin: "0 auto 28px", maxWidth: 560 }}>
+            {FORMULE_BASIQUE.avantages.map(a => (
+              <li key={a} style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: "Inter, sans-serif", fontSize: 13.5, color: C.slate, marginBottom: 10 }}>
+                <span style={{
+                  width: 20, height: 20, borderRadius: "50%", flexShrink: 0,
+                  background: `${FORMULE_BASIQUE.color}18`, color: FORMULE_BASIQUE.color,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 11, fontWeight: 800,
+                }}>✓</span>
+                {a}
+              </li>
+            ))}
+          </ul>
+
+          <div style={{ textAlign: "center", marginBottom: 20 }}>
+            <Link to="/formule-basique#payer" style={{
+              display: "inline-block", background: FORMULE_BASIQUE.color, color: "#FFFFFF",
+              fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: 15,
+              padding: "15px 32px", borderRadius: 12, textDecoration: "none",
+            }}>Souscrire à la Formule Basique</Link>
+          </div>
+
+          <p style={{ textAlign: "center", fontFamily: "Inter, sans-serif", fontSize: 12, color: C.gray, maxWidth: 620, margin: "0 auto", lineHeight: 1.6 }}>
+            Non couvert : {FORMULE_BASIQUE.exclusions.join(", ").toLowerCase()}. Pour ces soins, choisissez un gestionnaire maladie. {FORMULE_BASIQUE.echeances}. Tarifs en FCFA.
           </p>
         </div>
       </section>

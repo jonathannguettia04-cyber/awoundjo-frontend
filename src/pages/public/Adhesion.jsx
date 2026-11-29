@@ -88,7 +88,10 @@ export default function Adhesion() {
   const [mode, setMode] = useState(
     searchParams.get("type") === "entreprise"  ? "entreprise"  :
     searchParams.get("type") === "reservation" ? "reservation" :
-    "particulier"
+    // Anciens liens explicites (repli) ; sinon, écran de choix Basique / gestionnaire
+    searchParams.get("type") === "particulier" ? "particulier" :
+    searchParams.get("type") === "famille"     ? "famille"     :
+    "choix"
   );
 
   // ── B2B : formulaire de demande de devis (pas de paiement direct) ──
@@ -403,6 +406,9 @@ export default function Adhesion() {
               <p style={{ fontFamily: "Inter, sans-serif", fontSize: 15, color: "#A9C6E0", lineHeight: 1.7, maxWidth: 500, margin: "0 auto" }}>
                 CLASSIC, AISANCE, HARMONY, PREMIUM — nos nouvelles formules entrent en vigueur en 2027. Réservez dès maintenant votre place pour {fcfa(RESERVATION_FEE)}.
               </p>
+              <button type="button" onClick={() => handleModeChange("choix")} style={{ marginTop: 18, background: "none", border: "none", color: C.gold, fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: 13, cursor: "pointer", textDecoration: "underline" }}>
+                Revenir au choix de formule
+              </button>
             </>
           ) : mode === "entreprise" ? (
             <>
@@ -422,6 +428,15 @@ export default function Adhesion() {
                 Conjoint, enfants : chaque bénéficiaire reçoit sa propre carte. Couverture activée sous 24h, paiement Mobile Money sécurisé.
               </p>
             </>
+          ) : mode === "choix" ? (
+            <>
+              <h1 style={{ fontFamily: "Playfair Display, serif", fontWeight: 900, fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)", color: "#FFFFFF", margin: "0 0 16px", lineHeight: 1.15 }}>
+                Choisissez votre <span style={{ color: C.gold }}>formule 2027</span>
+              </h1>
+              <p style={{ fontFamily: "Inter, sans-serif", fontSize: 15, color: "#A9C6E0", lineHeight: 1.7, maxWidth: 500, margin: "0 auto" }}>
+                La Formule Basique Awoundjô, ou une formule avec un gestionnaire maladie. Vous pourrez passer du Basique à un gestionnaire depuis votre espace adhérent.
+              </p>
+            </>
           ) : (
             <>
               <h1 style={{ fontFamily: "Playfair Display, serif", fontWeight: 900, fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)", color: "#FFFFFF", margin: "0 0 16px", lineHeight: 1.15 }}>
@@ -437,15 +452,14 @@ export default function Adhesion() {
           {mode !== "reservation" && (
             <div style={{ display: "inline-flex", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 50, padding: 4, marginTop: 28, flexWrap: "wrap", justifyContent: "center" }}>
               {[
-                { id: "particulier", label: "Pour moi" },
-                { id: "famille",     label: "Ma famille" },
+                { id: "choix",       label: "Particulier et famille" },
                 { id: "entreprise",  label: "Pour mon entreprise" },
               ].map(o => (
                 <button key={o.id} type="button" onClick={() => handleModeChange(o.id)} style={{
                   border: "none", cursor: "pointer", borderRadius: 50, padding: "10px 20px",
                   fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: 13,
-                  background: mode === o.id ? C.gold : "transparent",
-                  color: mode === o.id ? "#08172B" : "#FFFFFF",
+                  background: (mode === o.id || (o.id === "choix" && (mode === "particulier" || mode === "famille"))) ? C.gold : "transparent",
+                  color: (mode === o.id || (o.id === "choix" && (mode === "particulier" || mode === "famille"))) ? "#08172B" : "#FFFFFF",
                   transition: "all .15s",
                 }}>{o.label}</button>
               ))}
@@ -454,7 +468,46 @@ export default function Adhesion() {
         </div>
       </section>
 
-      {mode === "reservation" ? (
+      {mode === "choix" ? (
+        <section style={{ background: C.cream, padding: "56px 24px 96px" }}>
+          <div className="awj-grid-2" style={{ maxWidth: 900, margin: "0 auto", gap: 24, alignItems: "stretch" }}>
+            {/* Formule Basique */}
+            <div style={{ background: C.white, borderRadius: 18, padding: "32px 28px", boxShadow: "0 2px 16px rgba(0,0,0,0.05)", border: "1.5px solid #E0EEF9", display: "flex", flexDirection: "column" }}>
+              <div style={{ fontFamily: "Playfair Display, serif", fontWeight: 700, fontSize: 22, color: C.slate, marginBottom: 6 }}>Formule Basique</div>
+              <div style={{ fontFamily: "Inter, sans-serif", fontSize: 13, color: C.gray, marginBottom: 18 }}>La formule Awoundjô, de 1 à 5 personnes</div>
+              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 20px", flexGrow: 1, fontFamily: "Inter, sans-serif", fontSize: 14, color: C.slate, lineHeight: 1.6 }}>
+                <li style={{ marginBottom: 8 }}>✓ 50 % sur les téléconsultations</li>
+                <li style={{ marginBottom: 8 }}>✓ 50 % sur les médicaments en pharmacie</li>
+                <li style={{ marginBottom: 8 }}>✓ Adhésion de 6 000 F une seule fois pour le foyer</li>
+                <li style={{ marginBottom: 8 }}>✓ Solde en 2 versements égaux</li>
+                <li style={{ color: C.gray }}>Non couvert : cliniques, hôpitaux, laboratoires, dentaire</li>
+              </ul>
+              <div style={{ fontFamily: "Inter, sans-serif", fontSize: 13, color: C.gray, marginBottom: 14 }}>À partir de <b style={{ color: C.slate }}>41 000 F</b> pour 12 mois (1 personne)</div>
+              <Link to="/formule-basique#payer" style={{
+                display: "block", textAlign: "center", background: C.green, color: "#FFFFFF",
+                fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: 15, padding: "15px", borderRadius: 12, textDecoration: "none",
+              }}>Choisir la Formule Basique</Link>
+            </div>
+
+            {/* Gestionnaire maladie */}
+            <div style={{ background: C.white, borderRadius: 18, padding: "32px 28px", boxShadow: "0 2px 16px rgba(0,0,0,0.05)", border: "1.5px solid #E0EEF9", display: "flex", flexDirection: "column" }}>
+              <div style={{ fontFamily: "Playfair Display, serif", fontWeight: 700, fontSize: 22, color: C.slate, marginBottom: 6 }}>Gestionnaire maladie</div>
+              <div style={{ fontFamily: "Inter, sans-serif", fontSize: 13, color: C.gray, marginBottom: 18 }}>Classic, Aisance, Harmony, Premium</div>
+              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 20px", flexGrow: 1, fontFamily: "Inter, sans-serif", fontSize: 14, color: C.slate, lineHeight: 1.6 }}>
+                <li style={{ marginBottom: 8 }}>✓ Couverture de 80 % à 100 %</li>
+                <li style={{ marginBottom: 8 }}>✓ Cliniques, hôpitaux, laboratoires</li>
+                <li style={{ marginBottom: 8 }}>✓ Gérée par Novelia ou Vitalis</li>
+                <li>✓ Prime annuelle, versements échelonnés</li>
+              </ul>
+              <div style={{ fontFamily: "Inter, sans-serif", fontSize: 13, color: C.gray, marginBottom: 14 }}>Réservation de votre place : <b style={{ color: C.slate }}>{fcfa(RESERVATION_FEE)}</b></div>
+              <button type="button" onClick={() => handleModeChange("reservation")} style={{
+                border: "none", cursor: "pointer", textAlign: "center", background: C.gold, color: "#08172B",
+                fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: 15, padding: "15px", borderRadius: 12,
+              }}>Réserver ma place avec un gestionnaire</button>
+            </div>
+          </div>
+        </section>
+      ) : mode === "reservation" ? (
         <section style={{ background: C.cream, padding: "56px 24px 96px" }}>
           <div style={{ maxWidth: 560, margin: "0 auto" }}>
             <div style={{ background: C.white, borderRadius: 18, padding: "32px 28px", boxShadow: "0 2px 16px rgba(0,0,0,0.05)", border: "1.5px solid #E0EEF9" }}>
@@ -463,7 +516,7 @@ export default function Adhesion() {
                   Adhésion de réservation — {fcfa(RESERVATION_FEE)}
                 </div>
                 <p style={{ fontFamily: "Inter, sans-serif", fontSize: 12.5, color: C.gray, lineHeight: 1.6, margin: "0 0 22px" }}>
-                  Sécurisez votre place sur la formule de votre choix avant son entrée en vigueur en 2027. Ce montant de {fcfa(RESERVATION_FEE)} réserve votre dossier — la prime annuelle se règle ensuite en 3 versements : 15 000 F d'adhésion + un tiers au premier, puis un tiers le 5 du mois suivant et le dernier tiers le mois d'après.
+                  Sécurisez votre place sur la formule de votre choix avant son entrée en vigueur en 2027. Ce montant de {fcfa(RESERVATION_FEE)} réserve votre dossier — le détail de l'adhésion complète (prime annuelle, versements trimestriels) vous sera communiqué à l'ouverture.
                 </p>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

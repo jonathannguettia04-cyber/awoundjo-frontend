@@ -67,12 +67,14 @@ const ROLE_COLOR = {
   LEADER:      "#2563EB",
   SUPERVISEUR: "#059669",
   RECRUTEUR:   "#D97706",
+  POINT_AGREE: "#0EA5E9",
 };
 const ROLE_ICON = {
   DIRECTRICE:  "👑",
   LEADER:      "🏆",
   SUPERVISEUR: "⭐",
   RECRUTEUR:   "🤝",
+  POINT_AGREE: "📍",
 };
 
 function fmt(n) { return Number(n || 0).toLocaleString("fr-FR"); }
@@ -105,7 +107,7 @@ function Badge({ role }) {
       background: color + "20", color, border: `1px solid ${color}40`,
       borderRadius: 20, padding: "2px 10px", fontSize: 12, fontWeight: 600,
     }}>
-      {icon} {role}
+      {icon} {role === "POINT_AGREE" ? "POINT AGRÉÉ" : role}
     </span>
   );
 }
@@ -154,6 +156,32 @@ function Alert({ type = "info", children, style = {} }) {
   );
 }
 
+function SeuilGauge({ seuil }) {
+  if (!seuil) return null;
+  const pct = Math.min(100, Math.round((seuil.adhesions / Math.max(1, seuil.seuil)) * 100));
+  const ok  = seuil.atteint;
+  return (
+    <Card style={{ borderLeft: `4px solid ${ok ? "#059669" : "#0EA5E9"}` }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
+        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1E1B4B" }}>
+          🎯 Objectif du mois
+        </h3>
+        <span style={{ fontWeight: 800, fontSize: 18, color: ok ? "#059669" : "#0369A1" }}>
+          {seuil.adhesions} / {seuil.seuil} adhésions Basique
+        </span>
+      </div>
+      <div style={{ height: 10, background: "#E2E8F0", borderRadius: 99, margin: "12px 0 8px", overflow: "hidden" }}>
+        <div style={{ width: `${pct}%`, height: "100%", background: ok ? "#059669" : "#0EA5E9", transition: "width .4s" }} />
+      </div>
+      <p style={{ margin: 0, fontSize: 13, color: "#64748B" }}>
+        {ok
+          ? "Objectif atteint : vos commissions du mois peuvent être validées et versées."
+          : `Encore ${seuil.seuil - seuil.adhesions} adhésion(s) Basique pour débloquer vos commissions de 10 % ce mois-ci.`}
+      </p>
+    </Card>
+  );
+}
+
 function Loader() {
   return <div style={{ textAlign: "center", padding: 60, color: "#7C3AED", fontSize: 16 }}>Chargement…</div>;
 }
@@ -172,6 +200,14 @@ const NAV = [
   { to: "/business/collectes",    icon: "💳", label: "Collectes"       },
   { to: "/business/clients",      icon: "🏥", label: "Mes clients"     },
   { to: "/business/parrainage",   icon: "🎯", label: "Parrainage"      },
+];
+
+// 2027 : les points agréés n'ont qu'un menu réduit
+const NAV_POINT = [
+  { to: "/business/dashboard",   icon: "📊", label: "Tableau de bord"  },
+  { to: "/business/clients",     icon: "🏥", label: "Mes mutualistes"  },
+  { to: "/business/commissions", icon: "💰", label: "Mes commissions"  },
+  { to: "/business/withdrawal",  icon: "🏦", label: "Retrait"          },
 ];
 
 export function BizLayout({ children }) {
@@ -221,7 +257,7 @@ export function BizLayout({ children }) {
       }}>
         <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid #ffffff15" }}>
           <div style={{ fontSize: 20, fontWeight: 800, color: "#A78BFA" }}>💼 Awoundjô</div>
-          <div style={{ fontSize: 11, color: "#A5B4FC", marginTop: 2 }}>Business Network</div>
+          <div style={{ fontSize: 11, color: "#A5B4FC", marginTop: 2 }}>{member?.role === "POINT_AGREE" ? "Point agréé" : "Business Network"}</div>
         </div>
 
         {member && (
@@ -232,7 +268,7 @@ export function BizLayout({ children }) {
         )}
 
         <nav style={{ flex: 1, padding: "12px 0" }}>
-          {NAV.map(item => {
+          {(member?.role === "POINT_AGREE" ? NAV_POINT : NAV).map(item => {
             const active = loc.pathname === item.to;
             return (
               <Link key={item.to} to={item.to} style={{
@@ -283,8 +319,14 @@ export function BizLayout({ children }) {
 export function BizDashboardPage() {
   const { member } = useBizAuth();
   const [stats, setStats] = useState(null);
+  const [seuil, setSeuil] = useState(null);
   const [busy,  setBusy]  = useState(true);
   const [error, setError] = useState("");
+  const isPoint = member?.role === "POINT_AGREE";
+
+  useEffect(() => {
+    if (isPoint) apiBiz("/point-agree/seuil").then(d => setSeuil(d?.data ?? d)).catch(() => {});
+  }, [isPoint]);
 
   useEffect(() => {
     apiBiz("/dashboard")
@@ -328,6 +370,9 @@ export function BizDashboardPage() {
         <StatCard label="Payé"          value={`${fmt(comm.paid)} FCFA`}         color="#059669" icon="✅" />
       </div>
 
+      {isPoint && <div style={{ marginTop: 16 }}><SeuilGauge seuil={seuil} /></div>}
+
+      {!isPoint && <>
       <div style={{ ...grid4, marginTop: 16 }}>
         <StatCard label="Réseau total"      value={net.network_size || 0}         color="#7C3AED" icon="🌐" />
         <StatCard label="Membres directs"   value={totalDirect}                   color="#2563EB" icon="👥" />
@@ -368,6 +413,19 @@ export function BizDashboardPage() {
           <Link to="/business/leaderboard" style={quickBtn("#D97706")}>🏆 Classement</Link>
         </div>
       </Card>
+      </>}
+
+      {isPoint && (
+        <Card style={{ marginTop: 20 }}>
+          <h3 style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 700, color: "#1E1B4B" }}>⚡ Actions rapides</h3>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link to="/business/clients"     style={quickBtn("#0EA5E9")}>➕ Nouvelle adhésion</Link>
+            <Link to="/business/clients"     style={quickBtn("#2563EB")}>🏥 Mes mutualistes</Link>
+            <Link to="/business/commissions" style={quickBtn("#059669")}>📋 Mes commissions</Link>
+            <Link to="/business/withdrawal"  style={quickBtn("#D97706")}>🏦 Retrait</Link>
+          </div>
+        </Card>
+      )}
     </BizLayout>
   );
 }
@@ -468,6 +526,7 @@ export function BizNetworkPage() {
 //  PAGE — COMMISSIONS
 // ─────────────────────────────────────────────────────────────
 export function BizCommissionsPage() {
+  const { member } = useBizAuth();
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(true);
 
@@ -488,16 +547,20 @@ export function BizCommissionsPage() {
 
       <div style={grid4}>
         <StatCard label="Total gagné"    value={`${fmt(totals.total_earned)} FCFA`}  color="#7C3AED" icon="💰" />
-        <StatCard label="Niveau 1 (10%)" value={`${fmt(totals.niveau1_total)} FCFA`} color="#2563EB" icon="🎯"
-          sub={`${totals.niveau1_count || 0} transactions`} />
-        <StatCard label="Niveau 2 (5%)"  value={`${fmt(totals.niveau2_total)} FCFA`} color="#059669" icon="🔗"
-          sub={`${totals.niveau2_count || 0} transactions`} />
-        <StatCard label="Ce mois"        value={`${fmt(totals.this_month)} FCFA`}    color="#D97706" icon="📅" />
+        <StatCard label="Adhésions Basique" value={totals.niveau1_count || 0}            color="#2563EB" icon="🏥"
+          sub="commissions de 10 %" />
+        <StatCard label="En attente"     value={`${fmt(totals.pending)} FCFA`}       color="#D97706" icon="⏳" />
+        <StatCard label="Payé"           value={`${fmt(totals.paid)} FCFA`}          color="#059669" icon="✅" />
       </div>
 
       <Alert type="info" style={{ marginTop: 16 }}>
-        <strong>Règle :</strong> Niveau 1 (apporteur direct) = 10% · Niveau 2 (parrain) = 5% · Bonus pool = 2%
+        <strong>Règle 2027 :</strong> 10 % de commission sur chaque Formule Basique apportée par un point agréé,
+        versée lorsque l'objectif d'adhésions du mois est atteint.
       </Alert>
+
+      {member?.role === "POINT_AGREE" && data?.seuil && (
+        <div style={{ marginTop: 16 }}><SeuilGauge seuil={data.seuil} /></div>
+      )}
 
       <Card style={{ marginTop: 16 }}>
         <h3 style={{ margin: "0 0 14px", fontSize: 15, fontWeight: 700 }}>Historique des gains</h3>
@@ -506,14 +569,14 @@ export function BizCommissionsPage() {
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
                 <tr style={{ borderBottom: "2px solid #F1F5F9" }}>
-                  {["Date", "Source", "Niv.", "Taux", "Base paiement", "Commission", "Statut"].map(h => (
+                  {["Date", "Mutualiste", "Taux", "Base paiement", "Commission", "Statut"].map(h => (
                     <th key={h} style={{ textAlign: "left", padding: "8px 12px", color: "#64748B", fontWeight: 600 }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {list.length === 0 && (
-                  <tr><td colSpan={7} style={{ textAlign: "center", padding: 32, color: "#94A3B8" }}>
+                  <tr><td colSpan={6} style={{ textAlign: "center", padding: 32, color: "#94A3B8" }}>
                     Aucune commission reçue.
                   </td></tr>
                 )}
@@ -525,13 +588,6 @@ export function BizCommissionsPage() {
                     <td style={{ padding: "9px 12px" }}>
                       <span style={{ fontWeight: 600 }}>{c.source_name || "—"}</span>
                       <span style={{ fontSize: 11, color: "#94A3B8", display: "block" }}>{c.source_role || ""}</span>
-                    </td>
-                    <td style={{ padding: "9px 12px" }}>
-                      <span style={{
-                        background: c.niveau === 1 ? "#EDE9FE" : "#DBEAFE",
-                        color:      c.niveau === 1 ? "#7C3AED" : "#2563EB",
-                        borderRadius: 20, padding: "2px 10px", fontSize: 12, fontWeight: 600,
-                      }}>N{c.niveau}</span>
                     </td>
                     <td style={{ padding: "9px 12px", color: "#64748B" }}>{c.rate_pct}%</td>
                     <td style={{ padding: "9px 12px", color: "#64748B" }}>{fmt(c.amount_xof)} FCFA</td>
@@ -1352,7 +1408,9 @@ function CreateClientModal({ onClose, onCreated }) {
               {plans.length === 0 && (
                 <p style={{ textAlign: "center", color: "#94A3B8", padding: 32 }}>Chargement des formules…</p>
               )}
-              {plans.map(plan => (
+              {[...plans].sort((a, b) =>
+                (String(b.slug).toUpperCase() === "BASIQUE") - (String(a.slug).toUpperCase() === "BASIQUE")
+              ).map(plan => (
                 <button key={plan.id} type="button" onClick={() => setSelectedPlan(plan)} style={{
                   width: "100%", textAlign: "left", borderRadius: 12, padding: 16, cursor: "pointer",
                   border: `2px solid ${selectedPlan?.id === plan.id ? "#7C3AED" : "#E2E8F0"}`,

@@ -29,6 +29,7 @@ const ROLE_COLORS = {
   LEADER:      { bg: "#ECFEFF", color: "#0891B2", border: "#A5F3FC" },
   SUPERVISEUR: { bg: "#FFF7ED", color: "#EA580C", border: "#FED7AA" },
   RECRUTEUR:   { bg: "#ECFDF5", color: "#059669", border: "#A7F3D0" },
+  POINT_AGREE: { bg: "#F0F9FF", color: "#0369A1", border: "#BAE6FD" },
 };
 
 const STATUS_COLORS = {
@@ -44,14 +45,14 @@ const CLIENT_STATUS_MAP = {
   renewal_required: { bg: "#DBEAFE", color: "#1D4ED8", label: "Renouvellement" },
 };
 
+// 2027 : plus de bonus pool ni de commissions de parrainage — onglets retirés
 const TABS = [
+  "Points agréés",
   "Membres",
   "Commissions",
-  "Bonus Pool",
   "Demandes Commission",
   "Clients",
   "Collectes",
-  "Parrainage",
   "Sce Technique",
 ];
 
@@ -84,7 +85,7 @@ export default function AdminBusiness() {
   const { token } = useAuth();
   const { get, post } = useAdminFetch(token);
 
-  const [tab,         setTab]         = useState("Membres");
+  const [tab,         setTab]         = useState("Points agréés");
   const [members,     setMembers]     = useState([]);
   const [commissions, setCommissions] = useState([]);
   const [bonusPool,   setBonusPool]   = useState([]);
@@ -92,6 +93,13 @@ export default function AdminBusiness() {
   const [bonusPoolRouteMissing, setBonusPoolRouteMissing] = useState(false);
   const [loading,     setLoading]     = useState(false);
   const [toast,       setToast]       = useState(null);
+
+  // Points agréés (2027)
+  const [points,     setPoints]     = useState([]);
+  const [seuilMois,  setSeuilMois]  = useState(0);
+  const [paForm,     setPaForm]     = useState(null);   // { name, email, phone, city }
+  const [paCreated,  setPaCreated]  = useState(null);   // identifiants du dernier point créé
+  const [paSaving,   setPaSaving]   = useState(false);
 
   // Filtres membres
   const [filterRole,   setFilterRole]   = useState("");
@@ -178,6 +186,16 @@ export default function AdminBusiness() {
     } catch (e) { showToast(e.message, true); }
     setLoading(false);
   }, [get, page, filterRole, filterStatus, search]);
+
+  const loadPoints = useCallback(async () => {
+    setLoading(true);
+    try {
+      const d = await get("/api/business/admin/points-agrees");
+      setPoints(d.data?.points || d.points || []);
+      setSeuilMois(d.data?.seuil ?? d.seuil ?? 0);
+    } catch (e) { showToast(e.message, true); }
+    setLoading(false);
+  }, [get]);
 
   const loadCommissions = useCallback(async () => {
     setLoading(true);
@@ -296,6 +314,7 @@ export default function AdminBusiness() {
   }, [get]);
 
   useEffect(() => {
+    if (tab === "Points agréés")       loadPoints();
     if (tab === "Membres")             loadMembers();
     if (tab === "Commissions")         loadCommissions();
     if (tab === "Bonus Pool")          loadBonusPool();
@@ -306,7 +325,7 @@ export default function AdminBusiness() {
     if (tab === "Sce Technique" && sceUnlocked) loadScePayments();
   }, [
     tab, sceUnlocked,
-    loadMembers, loadCommissions, loadBonusPool,
+    loadPoints, loadMembers, loadCommissions, loadBonusPool,
     loadDemandesCommission, loadClients, loadCollectes, loadParrainages, loadScePayments,
   ]);
 
@@ -356,10 +375,32 @@ export default function AdminBusiness() {
     setModal(null);
   }
 
+  // ── Points agréés : création ───────────────────────────────
+  async function handleCreatePoint() {
+    if (!paForm?.name?.trim() || !paForm?.email?.trim()) return showToast("Nom et email requis", true);
+    setPaSaving(true);
+    try {
+      const d = await post("/api/business/admin/points-agrees", paForm);
+      setPaCreated(d.data?.credentials || d.credentials);
+      setPaForm(null);
+      showToast("✅ Point agréé créé");
+      loadPoints();
+    } catch (e) { showToast(e.message, true); }
+    setPaSaving(false);
+  }
+
   // ── Actions commissions ────────────────────────────────────
   async function handleCommAction(id, action) {
     try {
-      await post(`/api/business/admin/commissions/${id}/action`, { action });
+      let force = false;
+      try {
+        await post(`/api/business/admin/commissions/${id}/action`, { action });
+      } catch (e) {
+        if (/Seuil non atteint/i.test(e.message) && window.confirm(`${e.message}\n\nForcer quand même ?`)) {
+          force = true;
+          await post(`/api/business/admin/commissions/${id}/action`, { action, force: true });
+        } else throw e;
+      }
       showToast(`✅ Commission : ${action}`);
       loadCommissions();
     } catch (e) { showToast(e.message, true); }
@@ -449,7 +490,7 @@ export default function AdminBusiness() {
       <div style={s.header}>
         <div>
           <h1 style={s.title}>💼 Réseau Business</h1>
-          <p style={s.subtitle}>Administration — Directrices · Leaders · Superviseurs · Recruteurs</p>
+          <p style={s.subtitle}>Administration — Points agréés · commissions 10 % sur la Formule Basique</p>
         </div>
         <div style={s.headerStats}>
           <StatBadge label="Membres"    value={totalMembers}        color="#7C3AED" />
@@ -473,6 +514,97 @@ export default function AdminBusiness() {
         ))}
       </div>
 
+      {/* ══ ONGLET POINTS AGRÉÉS ════════════════════════════ */}
+      {tab === "Points agréés" && (
+        <div>
+          <div style={s.filters}>
+            <button style={{ ...s.btnSecondary, background: "#0369A1", color: "#fff", borderColor: "#0369A1" }}
+              onClick={() => { setPaCreated(null); setPaForm({ name: "", email: "", phone: "", city: "" }); }}>
+              ➕ Nouveau point agréé
+            </button>
+            <button style={s.btnSecondary} onClick={loadPoints}>↻ Rafraîchir</button>
+            <span style={{ fontSize: 13, color: "#64748B" }}>
+              Objectif : {seuilMois} adhésions Basique / mois · commission 10 %
+            </span>
+          </div>
+
+          {paCreated && (
+            <div style={{ background: "#ECFDF5", border: "1px solid #A7F3D0", color: "#065F46", borderRadius: 10, padding: "12px 16px", marginBottom: 14, fontSize: 14 }}>
+              <strong>Point agréé créé.</strong> Transmettez ces identifiants (affichés une seule fois) :<br />
+              Identifiant : <strong>{paCreated.username}</strong> · Mot de passe provisoire : <strong>{paCreated.temp_password}</strong><br />
+              Connexion : {paCreated.login_url}
+            </div>
+          )}
+
+          {paForm && (
+            <div style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12, padding: 16, marginBottom: 14 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 10 }}>
+                {[["name","Nom du point / responsable"],["email","Email"],["phone","Téléphone"],["city","Ville / localité"]].map(([k, ph]) => (
+                  <input key={k} style={s.input} placeholder={ph} value={paForm[k]}
+                    onChange={e => setPaForm({ ...paForm, [k]: e.target.value })} />
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                <button style={{ ...s.btnSecondary, background: "#059669", color: "#fff", borderColor: "#059669" }}
+                  disabled={paSaving} onClick={handleCreatePoint}>
+                  {paSaving ? "Création…" : "Créer le point agréé"}
+                </button>
+                <button style={s.btnSecondary} onClick={() => setPaForm(null)}>Annuler</button>
+              </div>
+            </div>
+          )}
+
+          {loading ? <Spinner /> : (
+            <div style={s.table}>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "#F8FAFC" }}>
+                    {["Point agréé","Ville","Statut","Mutualistes","Adhésions Basique (mois)","Commissions en attente","Total gagné","Actions"].map(h => (
+                      <th key={h} style={s.th}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {points.map(m => {
+                    const ok = m.adhesions_mois >= seuilMois;
+                    const statusC = STATUS_COLORS[m.status] || {};
+                    return (
+                      <tr key={m.id} style={s.tr}>
+                        <td style={s.td}>
+                          <div style={s.memberName}>{m.name}</div>
+                          <div style={s.memberSub}>{m.email}</div>
+                          {m.phone && <div style={s.memberSub}>{m.phone}</div>}
+                        </td>
+                        <td style={s.td}>{m.city || "—"}</td>
+                        <td style={s.td}><span style={{ ...s.badge, background: statusC.bg, color: statusC.color }}>{m.status}</span></td>
+                        <td style={{ ...s.td, textAlign: "center", fontWeight: 700, color: "#0891B2" }}>{m.total_clients}</td>
+                        <td style={s.td}>
+                          <span style={{ ...s.badge, background: ok ? "#ECFDF5" : "#F0F9FF", color: ok ? "#059669" : "#0369A1" }}>
+                            {m.adhesions_mois} / {seuilMois} {ok ? "✓" : ""}
+                          </span>
+                        </td>
+                        <td style={{ ...s.td, fontWeight: 700, color: "#D97706" }}>{Number(m.commissions_attente).toLocaleString("fr-FR")} F</td>
+                        <td style={{ ...s.td, fontWeight: 700, color: "#059669" }}>{Number(m.total_earned).toLocaleString("fr-FR")} F</td>
+                        <td style={s.td}>
+                          <div style={s.actionGroup}>
+                            <ActionBtn label="🔑 Réinit. MDP" color="#7C3AED" onClick={() => setModal({ type: "password", member: m })} />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {points.length === 0 && (
+                    <tr><td colSpan={8} style={{ textAlign: "center", padding: 32, color: "#94A3B8" }}>
+                      Aucun point agréé — créez le premier avec « Nouveau point agréé ».
+                    </td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ══ ONGLET MEMBRES ══════════════════════════════════ */}
       {tab === "Membres" && (
         <div>
@@ -483,7 +615,7 @@ export default function AdminBusiness() {
             />
             <select style={s.select} value={filterRole} onChange={e => { setFilterRole(e.target.value); setPage(1); }}>
               <option value="">Tous les rôles</option>
-              {["DIRECTRICE","LEADER","SUPERVISEUR","RECRUTEUR"].map(r => (
+              {["POINT_AGREE","DIRECTRICE","LEADER","SUPERVISEUR","RECRUTEUR"].map(r => (
                 <option key={r} value={r}>{r}</option>
               ))}
             </select>
@@ -628,7 +760,7 @@ export default function AdminBusiness() {
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "#F8FAFC" }}>
-                    {["Bénéficiaire","Niveau","Montant","Source","Statut","Date","Actions"].map(h => (
+                    {["Bénéficiaire","Taux","Montant","Mutualiste","Statut","Date","Actions"].map(h => (
                       <th key={h} style={s.th}>{h}</th>
                     ))}
                   </tr>

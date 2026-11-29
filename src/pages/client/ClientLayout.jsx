@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { clientLogout, getClientData } from "../../clientApi";
+import { useRegime } from "../../utils/regime";
 
 const NAV = [
   { path: "/client/dashboard",   icon: "🏠", label: "Accueil" },
@@ -15,6 +16,7 @@ const MORE = [
   { path: "/client/dossier",          icon: "📋", label: "Dossier Médical" },
   { path: "/client/teleconsultation", icon: "💬", label: "Téléconsultation" },
   { path: "/client/reseau",           icon: "🏥", label: "Réseau de Soins" },
+  { path: "/client/gestionnaire",      icon: "🛡️", label: "Gestionnaire maladie" },
 ];
 
 export default function ClientLayout() {
@@ -22,6 +24,13 @@ export default function ClientLayout() {
   const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
   const client = getClientData();
+  const regime = useRegime(client);
+  // Basique : téléconsultation + pharmacies uniquement → le "Réseau de soins" devient "Pharmacies"
+  const more = MORE.map(item =>
+    item.path === "/client/reseau" && regime === "BASIQUE"
+      ? { ...item, icon: "💊", label: "Pharmacies partenaires" }
+      : item
+  );
 
   return (
     <div style={s.root}>
@@ -50,9 +59,11 @@ export default function ClientLayout() {
             <div>
               <div style={s.dropName}>{client?.name}</div>
               <div style={s.dropNum}>{client?.mutual_number}</div>
+              {regime === "BASIQUE" && <div style={{ fontSize: 11, color: "#1a56db", fontWeight: 600 }}>Formule Basique 50 %</div>}
+              {regime === "GESTIONNAIRE" && <div style={{ fontSize: 11, color: "#059669", fontWeight: 600 }}>Gestionnaire maladie</div>}
             </div>
           </div>
-          {MORE.map(item => (
+          {more.map(item => (
             <button key={item.path} onClick={() => { navigate(item.path); setMenu(false); }}
               style={{ ...s.dropItem, ...(pathname === item.path ? s.dropActive : {}) }}>
               <span>{item.icon}</span>{item.label}

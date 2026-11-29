@@ -1,7 +1,7 @@
 // src/medecinApi.js
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL || "https://YOUR-BACKEND.up.railway.app/api";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 const api = axios.create({ baseURL: `${API_URL}/api` });
 
@@ -19,6 +19,8 @@ export const medecinAuthAPI = {
       localStorage.setItem("medecin_info", JSON.stringify(res.data.provider));
       return res;
     }),
+  // Demande d'accès (public) — validée ensuite par la mutuelle
+  requestAccess: (data) => api.post("/provider/request-access", data),
   logout: () => {
     localStorage.removeItem("medecin_token");
     localStorage.removeItem("medecin_info");
