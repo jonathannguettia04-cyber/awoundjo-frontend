@@ -1,43 +1,9 @@
 {
-  "name": "awoundjou-frontend",
-  "version": "2.0.0",
+  "name": "awoundjo-sante-connect",
   "private": true,
+  "version": "0.1.0",
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@capacitor/android": "^8.5.0",
-    "@capacitor/cli": "^8.5.0",
-    "@capacitor/core": "^8.5.0",
-    "@capacitor/push-notifications": "^8.1.2",
-    "@supabase/supabase-js": "^2.101.1",
-    "@tabler/icons-webfont": "^3.46.0",
-    "axios": "^1.15.2",
-    "exceljs": "^4.4.0",
-    "html2canvas": "^1.4.1",
-    "jspdf": "^4.2.1",
-    "jspdf-autotable": "^5.0.8",
-    "jsqr": "^1.4.0",
-    "leaflet": "^1.9.4",
-    "lucide-react": "^1.73.0",
-    "pdfkit": "^0.20.2",
-    "qrcode.react": "^4.2.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-leaflet": "^4.2.1",
-    "react-router-dom": "^6.30.4"
-  },
-  "devDependencies": {
-    "@types/react": "^18.2.66",
-    "@types/react-dom": "^18.2.22",
-    "@vitejs/plugin-react": "^4.3.4",
-    "autoprefixer": "^10.4.19",
-    "postcss": "^8.4.38",
-    "tailwindcss": "^3.4.3",
-    "typescript": "^5.6.3",
-    "vite": "^7.3.5"
-  }
+  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" },
+  "dependencies": { "react": "18.3.1", "react-dom": "18.3.1", "react-router-dom": "6.26.2" },
+  "devDependencies": { "@vitejs/plugin-react": "4.3.1", "vite": "5.4.8" }
 }
