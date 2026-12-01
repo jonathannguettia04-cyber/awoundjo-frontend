@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ADMIN_BASE } from "../config/adminBase";
 
+// Adresse de la nouvelle plateforme (surchargeable par variable Vercel VITE_SANTE_CONNECT_URL)
+const SANTE_CONNECT_URL = import.meta.env.VITE_SANTE_CONNECT_URL || "/sante-connect";
+
 const ROLE_LABELS = {
   ADMIN:       { label: "Administrateur Général",  accent: "#00c4b4", dim: "rgba(0,196,180,0.12)"  },
   MANAGER:     { label: "Responsable Commercial",  accent: "#1a5fa8", dim: "rgba(26,95,168,0.12)"  },
@@ -30,6 +33,8 @@ const SECTIONS = [
       { icon: "⛪", label: "Ambassadeurs Fédérations",    path: `${ADMIN_BASE}/federation`,              desc: "Gérer fédérations & églises" },
       { icon: "💼", label: "Réseau Business",             path: `${ADMIN_BASE}/business`,                desc: "Directrices, Leaders, Superviseurs" },
       { icon: "🛡️", label: "Gestionnaires maladie",       path: `${ADMIN_BASE}/gestionnaires`,           desc: "Novelia / Vitalis : valider les contrats" },
+      { icon: "🩺", label: "Awoundjô Santé Connect",      path: SANTE_CONNECT_URL,                       desc: "Site, espace adhérent et médecins (nouvel onglet)", external: true },
+      { icon: "📑", label: "Santé Connect — abonnés",     path: `${ADMIN_BASE}/sante-connect`,           desc: "Abonnements, paiements, confirmations" },
       { icon: "📣", label: "Notifications Broadcast",    path: `${ADMIN_BASE}/broadcasts`,              desc: "Envoyer des messages à tous les clients" },
     ],
   },

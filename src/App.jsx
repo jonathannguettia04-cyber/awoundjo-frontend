@@ -55,6 +55,8 @@ const AdminAffilie              = lazy(() => import("./pages/admin/AdminAffilie"
 // ── Pages ADMIN — Business ───────────────────────────────────
 const AdminBusiness             = lazy(() => import("./pages/AdminBusiness"));
 const AdminGestionnaires        = lazy(() => import("./pages/AdminGestionnaires"));
+const AdminSanteConnect         = lazy(() => import("./pages/AdminSanteConnect"));
+const SanteConnectApp           = lazy(() => import("./sante-connect/SanteConnectApp"));
 
 // ── Pages ADMIN — CNEPECI ────────────────────────────────────
 const AdminCnepeci              = lazy(() => import("./pages/AdminCnepeci"));
@@ -398,6 +400,7 @@ export default function App() {
 
             {/* ── LANDING (toujours publique) ─────────────── */}
             <Route path="/" element={<LandingPage />} />
+            <Route path="/sante-connect/*" element={<SanteConnectApp />} />
             <Route path={ADMIN_BASE} element={
               <ProtectedRoute allowedRoles={AGENT_ROLES}><Dashboard /></ProtectedRoute>
             } />
@@ -484,6 +487,11 @@ export default function App() {
             {/* ── ADMIN — Business ─────────────────────── */}
             <Route path={`${ADMIN_BASE}/business`} element={
               <ProtectedRoute allowedRoles={["ADMIN"]}><AdminBusiness /></ProtectedRoute>
+            } />
+
+            {/* ── ADMIN — Santé Connect (abonnés) ───────── */}
+            <Route path={`${ADMIN_BASE}/sante-connect`} element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}><AdminSanteConnect /></ProtectedRoute>
             } />
 
             {/* ── ADMIN — Gestionnaires maladie ────────── */}
