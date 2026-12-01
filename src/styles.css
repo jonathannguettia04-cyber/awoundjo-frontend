@@ -122,43 +122,6 @@ input:focus, select:focus { border-color: var(--bleu-2); outline: none; box-shad
 }
 @media (max-width: 560px) {
   body { font-size: 16px; } .grille { grid-template-columns: 1fr; }
-  .nav a:not(.btn):not(.nav-espace) { display: none; }
+  .nav a:not(.btn) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
-
-/* ── Espace adhérent (lot 2) ── */
-textarea { width: 100%; font: inherit; padding: 12px 14px; border: 1.5px solid var(--trait); border-radius: 10px; background: #fff; color: var(--encre); resize: vertical; }
-textarea:focus { border-color: var(--bleu-2); outline: none; box-shadow: 0 0 0 3px rgba(15,82,131,.15); }
-.btn-clair { background: #fff; color: var(--bleu); border: 2px solid var(--trait); } .btn-clair:hover { background: var(--menthe); }
-.lien-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--bleu-2); text-decoration: underline; cursor: pointer; }
-.espace-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-.onglets { display: flex; gap: 6px; overflow-x: auto; margin: 18px 0 24px; padding-bottom: 6px; border-bottom: 1px solid var(--trait); }
-.onglets button { position: relative; font: inherit; font-weight: 600; white-space: nowrap; padding: 10px 14px; border: 0; background: none; color: var(--gris); cursor: pointer; border-bottom: 3px solid transparent; }
-.onglets button[aria-current=page] { color: var(--bleu); border-bottom-color: var(--vert); }
-.bulle { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--rouge); color: #fff; font-size: .75rem; line-height: 20px; }
-.actions-rapides { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
-.aide-petit { color: var(--gris); font-size: .88rem; }
-.carte { width: 100%; max-width: 520px; height: auto; display: block; margin: 0 auto 16px; border-radius: 18px; box-shadow: 0 18px 40px -22px rgba(10,61,98,.55); }
-.demandes { list-style: none; margin: 0; padding: 0; }
-.demandes li { border-bottom: 1px solid var(--trait); padding: 14px 0; }
-.demandes p { margin: 6px 0 0; }
-.dem-t { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.demandes .pastille { background: #EAF2F9; color: var(--bleu-2); }
-.reponse { background: var(--menthe); border-radius: 10px; padding: 10px 12px; }
-.profil { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 16px 0; }
-.profil dt { color: var(--gris); font-weight: 600; } .profil dd { margin: 0; }
-.profil-tete { display: flex; align-items: center; gap: 16px; } .profil-tete img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; }
-.recu { position: fixed; inset: 0; margin: auto; width: min(460px, calc(100% - 32px)); height: fit-content; max-height: 90vh; overflow: auto; background: #fff; border: 2px solid var(--bleu); border-radius: 18px; padding: 24px; box-shadow: 0 0 0 100vmax rgba(10,61,98,.45); z-index: 30; }
-.recu-n { font-family: "Fraunces", serif; color: var(--vert-fonce); font-weight: 700; }
-.recu dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; } .recu dt { color: var(--gris); } .recu dd { margin: 0; }
-.recu-actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
-.verdict { border-radius: 18px; padding: 22px; border: 2px solid; }
-.verdict.ok { background: var(--menthe); border-color: var(--vert); } .verdict.ko { background: #FDECEA; border-color: var(--rouge); }
-.verdict-etat { font-family: "Fraunces", serif; font-weight: 700; font-size: 1.6rem; margin-bottom: 14px; }
-.verdict.ok .verdict-etat { color: var(--vert-fonce); } .verdict.ko .verdict-etat { color: var(--rouge); }
-.verdict-id { display: flex; gap: 16px; align-items: center; } .verdict-id img { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; }
-.verdict-note { margin: 14px 0 0; font-size: .88rem; color: var(--gris); }
-@media print { .top, .foot, .noprint, .espace-tete, .onglets, .statut, .paiements, .champ { display: none !important; }
-  .recu { position: static; box-shadow: none; border: 1px solid #000; width: 100%; } }
-
-.paiements li { flex-wrap: wrap; }

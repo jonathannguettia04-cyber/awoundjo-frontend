@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { inscrire, payer, memoriser, garderJeton } from "../lib/api";
+import { inscrire, payer, memoriser } from "../lib/api";
 import { fcfa, jour } from "../lib/config";
 
 const METHODES = [["orange", "Orange Money"], ["wave", "Wave"], ["mtn", "MTN MoMo"], ["moov", "Moov Money"]];
 const VIDE = {
   nom: "", prenoms: "", date_naissance: "", sexe: "", telephone: "", email: "", ville: "", commune: "", quartier: "",
-  urgence_nom: "", urgence_telephone: "", urgence_lien: "", mot_de_passe: "", accepte_conditions: false, consentement_donnees: false,
+  urgence_nom: "", urgence_telephone: "", urgence_lien: "", accepte_conditions: false, consentement_donnees: false,
 };
 
 // Réduit la photo (≈ 320 px, JPEG) pour rester sous la limite d'envoi
@@ -52,7 +52,7 @@ export default function Adherer() {
     e.preventDefault(); setErreur(""); setBusy(true);
     try {
       const r = await inscrire({ ...f, photo, accepte_conditions: f.accepte_conditions, consentement_donnees: f.consentement_donnees });
-      memoriser(r.numero, f.telephone); if (r.token) garderJeton(r.token);
+      memoriser(r.numero, f.telephone);
       setOk(r); window.scrollTo(0, 0);
     } catch (x) { setErreur(x.message); } finally { setBusy(false); }
   }
@@ -83,7 +83,7 @@ export default function Adherer() {
           </div>
           {erreur && <p className="erreur" role="alert">{erreur}</p>}
           <button className="btn btn-lg bloc" onClick={payerAdhesion} disabled={busy}>{busy ? "Redirection…" : `Payer ${fcfa(ok.prochain_paiement.montant)}`}</button>
-          <p className="aide"><Link to="/espace">Je paierai plus tard : aller dans mon espace</Link></p>
+          <p className="aide"><Link to={`/suivi?numero=${encodeURIComponent(ok.numero)}`}>Je paierai plus tard : suivre mon abonnement</Link></p>
         </div>
       </div></section>
     );
@@ -128,10 +128,6 @@ export default function Adherer() {
             <Champ label="Téléphone"><input required type="tel" inputMode="tel" value={f.urgence_telephone} onChange={set("urgence_telephone")} /></Champ>
             <Champ label="Lien avec vous (facultatif)"><input value={f.urgence_lien} onChange={set("urgence_lien")} placeholder="Conjoint, parent, ami…" /></Champ>
           </div>
-        </fieldset>
-
-        <fieldset><legend>Votre compte</legend>
-          <Champ label="Choisissez un mot de passe" aide="8 caractères minimum, avec des lettres et des chiffres. Il vous servira à entrer dans votre espace."><input required type="password" value={f.mot_de_passe} onChange={set("mot_de_passe")} autoComplete="new-password" minLength={8} /></Champ>
         </fieldset>
 
         <label className="case"><input type="checkbox" checked={f.accepte_conditions} onChange={set("accepte_conditions")} />
