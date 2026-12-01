@@ -26,3 +26,29 @@ export async function getPharmacies() {
 
 export function memoriser(numero, telephone) { try { localStorage.setItem("sc_abonne", JSON.stringify({ numero, telephone })); } catch {} }
 export function recuperer() { try { return JSON.parse(localStorage.getItem("sc_abonne") || "null"); } catch { return null; } }
+
+// ── Compte abonné (jeton en sessionStorage : disparaît à la fermeture de l'onglet) ──
+const CLE = "sc_token";
+export const jeton = () => { try { return sessionStorage.getItem(CLE) || ""; } catch { return ""; } };
+export const garderJeton = (t) => { try { sessionStorage.setItem(CLE, t); } catch {} };
+export const deconnecter = () => { try { sessionStorage.removeItem(CLE); } catch {} };
+
+async function reqAuth(path, options = {}) {
+  let r;
+  try { r = await fetch(`${API}/api/sante-connect${path}`, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${jeton()}` } }); }
+  catch { throw new Error("Connexion impossible. Vérifiez votre réseau et réessayez."); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { deconnecter(); const e = new Error(d.error || "Session expirée."); e.expire = true; throw e; }
+  if (!r.ok || d.success === false) throw new Error(d.error || d.message || "Une erreur est survenue.");
+  return d.data;
+}
+export const seConnecter = (identifiant, mot_de_passe) => req("/auth/connexion", { method: "POST", body: JSON.stringify({ identifiant, mot_de_passe }) });
+export const creerMdp = (body) => req("/auth/mot-de-passe", { method: "POST", body: JSON.stringify(body) });
+export const getMoi = () => reqAuth("/moi");
+export const lireNotifs = () => reqAuth("/moi/notifications/lues", { method: "POST" });
+export const getCarte = () => reqAuth("/moi/carte");
+export const getRecu = (id) => reqAuth(`/moi/recus/${id}`);
+export const getReclamations = () => reqAuth("/moi/reclamations");
+export const envoyerReclamation = (body) => reqAuth("/moi/reclamations", { method: "POST", body: JSON.stringify(body) });
+export const changerMdp = (ancien, nouveau) => reqAuth("/moi/mot-de-passe", { method: "POST", body: JSON.stringify({ ancien, nouveau }) });
+export const verifierCarte = (token) => req(`/verifier/${encodeURIComponent(token)}`);

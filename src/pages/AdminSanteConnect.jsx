@@ -11,8 +11,90 @@ const jour = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") :
 const TYPES = { ADHESION: "Frais d'adhésion", VERSEMENT_1: "1er versement (couverture)", VERSEMENT_2: "2e versement (solde)" };
 const MEDICAL = { ACTIF: "#00793F", INACTIF: "#64748B", EXPIRE: "#B42318" };
 
+function Stats({ call, token }) {
+  const [f, setF] = useState({ periode: "", commune: "" });
+  const [d, setD] = useState(null); const [err, setErr] = useState("");
+  useEffect(() => {
+    const q = new URLSearchParams(); if (f.periode) q.set("periode", f.periode); if (f.commune) q.set("commune", f.commune);
+    call(`/api/sante-connect/admin/stats?${q}`).then((r) => setD(r.data)).catch((e) => setErr(e.message));
+  }, [call, f]);
+  async function exporter() {
+    try {
+      const r = await fetch(`${API}/api/sante-connect/admin/export.csv`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) throw new Error("Export impossible");
+      const url = URL.createObjectURL(await r.blob()); const a = document.createElement("a");
+      a.href = url; a.download = "sante-connect-abonnes.csv"; a.click(); URL.revokeObjectURL(url);
+    } catch (e) { setErr(e.message); }
+  }
+  const T = ({ l, v, sub }) => (<div style={s.tuile}><div style={s.muted}>{l}</div><div style={{ fontSize: 24, fontWeight: 800 }}>{v}</div>{sub && <div style={s.muted}>{sub}</div>}</div>);
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "12px 0" }}>
+        <select style={{ ...s.input, width: "auto" }} value={f.periode} onChange={(e) => setF({ ...f, periode: e.target.value })}>
+          <option value="">Toute la période</option><option value="jour">Aujourd'hui</option><option value="semaine">Cette semaine</option><option value="mois">Ce mois</option><option value="annee">Cette année</option>
+        </select>
+        <select style={{ ...s.input, width: "auto" }} value={f.commune} onChange={(e) => setF({ ...f, commune: e.target.value })}>
+          <option value="">Toutes les communes</option>{(d?.communes || []).map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <button style={s.btnLine} onClick={exporter}>Exporter (Excel)</button>
+        <button style={s.btnLine} onClick={() => window.print()}>Imprimer / PDF</button>
+      </div>
+      {err && <div style={{ ...s.msg, ...s.ko }}>{err}</div>}
+      {d && (<>
+        <p style={s.muted}>La période filtre les inscriptions (date d'inscription) et les encaissements (date de confirmation). Les soldes restants et retards sont toujours ceux d'aujourd'hui.</p>
+        <h3 style={s.h3}>Adhérents</h3>
+        <div style={s.grid}>
+          <T l="Total" v={d.adherents.total} /><T l="Actifs" v={d.adherents.actifs} /><T l="En attente d'activation" v={d.adherents.en_attente_activation} />
+          <T l="Expirés" v={d.adherents.expires} /><T l="Nouvelles inscriptions" v={d.adherents.nouvelles_inscriptions} /><T l="Renouvellements" v={d.adherents.renouvellements} />
+        </div>
+        <h3 style={s.h3}>Finances</h3>
+        <div style={s.grid}>
+          <T l="Frais d'adhésion encaissés" v={fcfa(d.finances.frais_adhesion)} /><T l="Premiers versements" v={fcfa(d.finances.premieres_mensualites)} />
+          <T l="Seconds versements" v={fcfa(d.finances.deuxiemes_mensualites)} /><T l="Total encaissé" v={fcfa(d.finances.total_encaisse)} />
+          <T l="Reste à percevoir" v={fcfa(d.finances.reste_a_percevoir)} /><T l="Échéances en retard" v={d.finances.echeances_en_retard} sub={fcfa(d.finances.echeances_en_retard_montant)} />
+        </div>
+        <h3 style={s.h3}>Assistance</h3>
+        <div style={s.grid}><T l="Réclamations en cours" v={d.reclamations.en_cours} sub={`${d.reclamations.total} au total`} /></div>
+        <p style={s.muted}>Téléconsultations, médecins, pharmacies, ordonnances et réductions : indicateurs ajoutés avec les modules correspondants.</p>
+      </>)}
+    </div>
+  );
+}
+
+function Reclamations({ call }) {
+  const [rows, setRows] = useState([]); const [rep, setRep] = useState({}); const [msg, setMsg] = useState(null);
+  const load = useCallback(() => call("/api/sante-connect/admin/reclamations").then((r) => setRows(r.data?.reclamations || [])).catch((e) => setMsg(e.message)), [call]);
+  useEffect(() => { load(); }, [load]);
+  async function repondre(id, statut) {
+    try { await call(`/api/sante-connect/admin/reclamations/${id}/repondre`, { method: "POST", body: JSON.stringify({ reponse: rep[id] || "", statut }) }); setRep({ ...rep, [id]: "" }); load(); }
+    catch (e) { setMsg(e.message); }
+  }
+  return (
+    <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+      {msg && <div style={{ ...s.msg, ...s.ko }}>{msg}</div>}
+      {!rows.length && <p style={s.muted}>Aucune réclamation.</p>}
+      {rows.map((r) => (
+        <div key={r.id} style={s.card}>
+          <div><b>{r.objet}</b> <span style={{ ...s.badge, color: r.statut === "RESOLUE" ? "#00793F" : "#B45309", borderColor: r.statut === "RESOLUE" ? "#00793F" : "#B45309" }}>{r.statut}</span></div>
+          <div style={s.muted}>{r.prenoms} {r.nom} · {r.numero} · {r.telephone} · {r.categorie} · {jour(r.created_at)}</div>
+          <p style={{ margin: "8px 0", fontSize: 14 }}>{r.message}</p>
+          {r.reponse && <p style={{ ...s.muted, background: "#F1F6FB", padding: 8, borderRadius: 8 }}>Réponse ({jour(r.repondu_le)}) : {r.reponse}</p>}
+          {r.statut !== "RESOLUE" && (<>
+            <textarea style={{ ...s.input, minHeight: 70 }} placeholder="Votre réponse à l'adhérent" value={rep[r.id] || ""} onChange={(e) => setRep({ ...rep, [r.id]: e.target.value })} />
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <button style={s.btn} onClick={() => repondre(r.id, "RESOLUE")}>Répondre et clôturer</button>
+              <button style={s.btnLine} onClick={() => repondre(r.id, "EN_COURS")}>Répondre, laisser en cours</button>
+            </div>
+          </>)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function AdminSanteConnect() {
   const { token } = useAuth();
+  const [vue, setVue] = useState("abonnes");
   const [rows, setRows] = useState([]);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(null);
@@ -51,6 +133,13 @@ export default function AdminSanteConnect() {
     <div style={s.page}>
       <h1 style={s.h1}>Santé Connect — abonnés</h1>
       <p style={s.sub}>Abonnement annuel de 41 000 F. La couverture démarre à la confirmation du premier versement de 17 500 F. Un paiement ne se confirme ici qu'avec une preuve vérifiée ; les paiements Jeko se confirment automatiquement.</p>
+      <div style={{ display: "flex", gap: 8, margin: "0 0 12px" }}>
+        {[["abonnes", "Abonnés"], ["stats", "Tableau de bord"], ["recl", "Réclamations"]].map(([id, lb]) => (
+          <button key={id} onClick={() => setVue(id)} style={vue === id ? s.btn : s.btnLine}>{lb}</button>))}
+      </div>
+      {vue === "stats" && <Stats call={call} token={token} />}
+      {vue === "recl" && <Reclamations call={call} />}
+      {vue === "abonnes" && <>
       <input style={s.input} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher : nom, numéro SC-…, téléphone" />
       {msg && <div style={{ ...s.msg, ...(msg.ko ? s.ko : s.ok) }}>{msg.t}</div>}
       {loading && <p style={s.muted}>Chargement…</p>}
@@ -85,6 +174,8 @@ export default function AdminSanteConnect() {
           </div>
         ))}
       </div>
+
+      </>}
 
       {modal && (
         <div style={s.overlay} onClick={() => setModal(null)}>
@@ -127,5 +218,8 @@ const s = {
   btnLine: { font: "inherit", fontWeight: 700, fontSize: 13, padding: "9px 16px", borderRadius: 10, border: "1.5px solid #01417E", background: "#fff", color: "#01417E", cursor: "pointer" },
   overlay: { position: "fixed", inset: 0, background: "rgba(6,34,63,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 1000 },
   modal: { background: "#fff", borderRadius: 16, padding: 22, width: "100%", maxWidth: 420 },
+  tuile: { background: "#fff", border: "1px solid #D8E3EE", borderRadius: 12, padding: "12px 14px" },
+  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 },
+  h3: { fontSize: 15, margin: "18px 0 8px" },
   lab: { display: "grid", gap: 4, fontSize: 12, fontWeight: 700, margin: "10px 0" },
 };
