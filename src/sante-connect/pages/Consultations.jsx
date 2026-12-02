@@ -28,13 +28,13 @@ function Nouveau({ fini, annuler }) {
       <button className="lien-btn" onClick={annuler}>← Retour à mes consultations</button>
       <h2 style={{ marginTop: 12 }}>Nouvelle téléconsultation</h2>
       <h3>1. Spécialité</h3>
-      <div className="choix">{specs.map((s) => (<button key={s.id} type="button" aria-pressed={spec?.id === s.id} onClick={() => setSpec(s)}>{s.nom}</button>))}</div>
+      <div className="choix">{specs.map((s) => (<button key={s.id} type="button" aria-pressed={spec?.id === s.id} onClick={() => setSpec(s)}>{s.nom}{s.tarif_abonne ? <small> · {fcfa(s.tarif_abonne)}</small> : null}</button>))}</div>
       {spec && (<><h3 style={{ marginTop: 22 }}>2. Médecin</h3>
         {!meds && <p>Chargement…</p>}
         {meds && !meds.length && <p className="info">Aucun médecin disponible dans cette spécialité pour le moment.</p>}
         <div className="medecins">{(meds || []).map((m) => (
           <button key={m.id} type="button" className="carte-med" aria-pressed={med?.id === m.id} onClick={() => setMed(m)}>
-            <b>Dr {m.prenoms} {m.nom}</b><span>{m.specialite}</span>{m.presentation && <small>{m.presentation}</small>}</button>))}</div></>)}
+            <b>Dr {m.prenoms} {m.nom}</b><span>{m.specialite}</span>{m.tarif_abonne ? <small><b>{fcfa(m.tarif_abonne)}</b> au lieu de {fcfa(m.tarif_normal)}</small> : null}{m.presentation && <small>{m.presentation}</small>}</button>))}</div></>)}
       {med && (<><h3 style={{ marginTop: 22 }}>3. Créneau <small className="aide-petit">(heure d'Abidjan)</small></h3>
         {!slots && <p>Chargement…</p>}
         {slots && !slots.length && <p className="info">Ce médecin n'a pas de créneau libre dans les 14 prochains jours.</p>}
@@ -92,6 +92,7 @@ function Detail({ id, retour }) {
   );
 }
 
+const fcfa = (n) => `${Number(n).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} F`;
 export default function Consultations({ actif }) {
   const [vue, setVue] = useState({ page: "liste" }); const [liste, setListe] = useState(null); const [erreur, setErreur] = useState("");
   const charger = useCallback(() => getMesRdv().then((r) => setListe(r.rdv)).catch((e) => setErreur(e.message)), []);

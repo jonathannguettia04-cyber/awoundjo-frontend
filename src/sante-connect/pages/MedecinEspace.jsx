@@ -8,7 +8,7 @@ import Messagerie from "./Messagerie.jsx";
 const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
 function Dispos({ initial, recharger }) {
-  const [l, setL] = useState(initial); const [erreur, setErreur] = useState(""); const [info, setInfo] = useState("");
+  const [l, setL] = useState(initial.map((x) => ({ ...x }))); const [erreur, setErreur] = useState(""); const [info, setInfo] = useState("");
   const maj = (i, k, v) => setL(l.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   async function enregistrer() {
     setErreur(""); setInfo("");
@@ -17,18 +17,23 @@ function Dispos({ initial, recharger }) {
   return (
     <div>
       <p className="aide-petit">Vos plages se répètent chaque semaine (heure d'Abidjan). Les abonnés réservent des créneaux dans ces plages, à 14 jours maximum.</p>
-      {l.map((x, i) => (
-        <div key={i} className="dispo-ligne">
-          <select value={x.jour} onChange={(e) => maj(i, "jour", e.target.value)} aria-label="Jour">{JOURS.map((j, k) => <option key={j} value={k + 1}>{j}</option>)}</select>
-          <input type="time" value={x.debut} onChange={(e) => maj(i, "debut", e.target.value)} aria-label="Début" />
-          <input type="time" value={x.fin} onChange={(e) => maj(i, "fin", e.target.value)} aria-label="Fin" />
-          <select value={x.duree_min} onChange={(e) => maj(i, "duree_min", e.target.value)} aria-label="Durée">{[15, 20, 30, 45, 60].map((d) => <option key={d} value={d}>{d} min</option>)}</select>
-          <button type="button" className="btn btn-sm btn-clair" onClick={() => setL(l.filter((_, j) => j !== i))}>Retirer</button>
-        </div>))}
-      <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
-        <button className="btn btn-clair btn-sm" onClick={() => setL([...l, { jour: 1, debut: "08:00", fin: "12:00", duree_min: 30 }])}>Ajouter une plage</button>
-        <button className="btn btn-sm" onClick={enregistrer}>Enregistrer</button>
+      <div className="dispos-grille">
+        {JOURS.map((nom, k) => (
+          <div key={nom} className="jour-carte">
+            <h4>{nom}</h4>
+            {l.map((x, i) => Number(x.jour) !== k + 1 ? null : (
+              <div key={i} className="plage">
+                <div className="horaires">
+                  <input type="time" value={x.debut} onChange={(e) => maj(i, "debut", e.target.value)} aria-label={`${nom} début`} />
+                  <input type="time" value={x.fin} onChange={(e) => maj(i, "fin", e.target.value)} aria-label={`${nom} fin`} />
+                </div>
+                <select value={x.duree_min} onChange={(e) => maj(i, "duree_min", e.target.value)} aria-label={`${nom} durée d'une consultation`}>{[15, 20, 30, 45, 60].map((d) => <option key={d} value={d}>{d} min par consultation</option>)}</select>
+                <button type="button" className="lien-btn" onClick={() => setL(l.filter((_, j) => j !== i))}>Retirer cette plage</button>
+              </div>))}
+            <button type="button" className="btn btn-sm btn-clair" onClick={() => setL([...l, { jour: k + 1, debut: "08:00", fin: "12:00", duree_min: 30 }])}>Ajouter une plage</button>
+          </div>))}
       </div>
+      <div className="barre-actions"><button className="btn" onClick={enregistrer}>Enregistrer mes disponibilités</button></div>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}{info && <p className="info">{info}</p>}
     </div>
   );
@@ -45,11 +50,11 @@ function Dossier({ id, retour }) {
     try { await medCompteRendu(id, cr); await charger(); } catch (x) { setErreur(x.message); } finally { setBusy(false); }
   }
   const lig = (i, k, v) => setCr({ ...cr, ordonnance: cr.ordonnance.map((x, j) => (j === i ? { ...x, [k]: v } : x)) });
-  if (!d) return <div><button className="lien-btn" onClick={retour}>← Retour</button>{erreur ? <p className="erreur">{erreur}</p> : <p>Chargement…</p>}</div>;
+  if (!d) return <div><button className="lien-btn retour-mobile" onClick={retour}>← Retour</button>{erreur ? <p className="erreur">{erreur}</p> : <p>Chargement…</p>}</div>;
   return (
     <div>
-      <button className="lien-btn" onClick={retour}>← Retour à l'agenda</button>
-      <h2 style={{ marginTop: 12 }}>{d.patient.prenoms} {d.patient.nom}</h2>
+      <button className="lien-btn retour-mobile" onClick={retour}>← Retour à l'agenda</button>
+      <h2>{d.patient.prenoms} {d.patient.nom}</h2>
       <p><span className="pastille">{STATUT_RDV[d.statut]}</span> · {d.patient.age} ans{d.patient.sexe ? ` · ${d.patient.sexe === "F" ? "femme" : "homme"}` : ""} · {heure(d.debut)} · {d.mode === "AUDIO" ? "Audio" : "Vidéo"}</p>
       <h3>Symptômes décrits</h3><p style={{ whiteSpace: "pre-wrap" }}>{d.symptomes}</p>
       {d.documents.length > 0 && <><h3>Documents du patient</h3><div className="docs">{d.documents.map((x) => <a key={x.id} href={x.data} target="_blank" rel="noopener noreferrer"><img src={x.data} alt={x.nom} /></a>)}</div></>}
@@ -98,24 +103,29 @@ export default function MedecinEspace() {
   if (!m) return <section className="sec"><div className="wrap etroit"><p>Chargement…</p></div></section>;
   const attente = rdv.filter((r) => r.statut === "DEMANDE").length;
   return (
-    <section className="sec"><div className="wrap etroit">
+    <section className="sec"><div className="wrap">
       <div className="espace-tete"><div><h1>Dr {m.profil.prenoms} {m.profil.nom}</h1><p className="lede" style={{ margin: 0 }}>{m.profil.specialite}</p></div>
         <button className="btn btn-sm btn-clair" onClick={() => { deconnecterMed(); nav(p("/")); }}>Me déconnecter</button></div>
-      {dossier ? <Dossier id={dossier} retour={() => { setDossier(null); charger(); }} /> : (<>
-        <nav className="onglets" aria-label="Espace médecin">
-          {[["agenda", `Agenda${attente ? ` (${attente} à traiter)` : ""}`], ["dispos", "Mes disponibilités"], ["profil", "Profil"]].map(([id, lb]) => (
-            <button key={id} aria-current={onglet === id ? "page" : undefined} onClick={() => setOnglet(id)}>{lb}</button>))}
-        </nav>
-        {onglet === "agenda" && (<>
-          {!m.disponibilites.length && <p className="info">Ajoutez vos disponibilités pour que les abonnés puissent réserver.</p>}
-          {!rdv.length && <p>Aucun rendez-vous pour le moment.</p>}
-          <ul className="demandes">{rdv.map((r) => (
-            <li key={r.id}><button className="ligne-rdv" onClick={() => setDossier(r.id)}>
-              <div><b>{r.patient.prenoms} {r.patient.nom}</b><small>{heure(r.debut)} · {r.mode === "AUDIO" ? "Audio" : "Vidéo"}</small></div>
-              <span className="pastille">{STATUT_RDV[r.statut]}</span></button></li>))}</ul></>)}
-        {onglet === "dispos" && <Dispos initial={m.disponibilites} recharger={charger} />}
-        {onglet === "profil" && (<dl className="profil"><dt>E-mail</dt><dd>{m.profil.email}</dd><dt>Téléphone</dt><dd>{m.profil.telephone}</dd><dt>N° Ordre</dt><dd>{m.profil.numero_ordre}</dd><dt>Présentation</dt><dd>{m.profil.presentation || "—"}</dd></dl>)}
-      </>)}
+      <nav className="onglets" aria-label="Espace médecin">
+        {[["agenda", `Agenda${attente ? ` (${attente} à traiter)` : ""}`], ["dispos", "Mes disponibilités"], ["profil", "Profil"]].map(([id, lb]) => (
+          <button key={id} aria-current={onglet === id ? "page" : undefined} onClick={() => setOnglet(id)}>{lb}</button>))}
+      </nav>
+      {onglet === "agenda" && (<>
+        {!m.disponibilites.length && <p className="info">Ajoutez vos disponibilités pour que les abonnés puissent réserver.</p>}
+        <div className={"med-split" + (dossier ? " ouvert" : "")}>
+          <aside className="med-liste" aria-label="Rendez-vous">
+            {!rdv.length && <p style={{ padding: "14px 0" }}>Aucun rendez-vous pour le moment.</p>}
+            <ul className="demandes">{rdv.map((r) => (
+              <li key={r.id} className={r.id === dossier ? "actif" : ""}><button className="ligne-rdv" aria-current={r.id === dossier} onClick={() => setDossier(r.id)}>
+                <div><b>{r.patient.prenoms} {r.patient.nom}</b><small>{heure(r.debut)} · {r.mode === "AUDIO" ? "Audio" : "Vidéo"}</small></div>
+                <span className="pastille">{STATUT_RDV[r.statut]}</span></button></li>))}</ul>
+          </aside>
+          <section className="med-detail" aria-live="polite">
+            {dossier ? <Dossier key={dossier} id={dossier} retour={() => { setDossier(null); charger(); }} /> : <div className="med-vide"><p>Sélectionnez un rendez-vous<br />pour ouvrir le dossier du patient.</p></div>}
+          </section>
+        </div></>)}
+      {onglet === "dispos" && <Dispos initial={m.disponibilites} recharger={charger} />}
+      {onglet === "profil" && (<dl className="profil"><dt>E-mail</dt><dd>{m.profil.email}</dd><dt>Téléphone</dt><dd>{m.profil.telephone}</dd><dt>N° Ordre</dt><dd>{m.profil.numero_ordre}</dd><dt>Présentation</dt><dd>{m.profil.presentation || "—"}</dd></dl>)}
     </div></section>
   );
 }

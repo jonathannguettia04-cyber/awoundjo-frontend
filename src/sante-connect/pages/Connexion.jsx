@@ -1,6 +1,7 @@
 import { p } from "../lib/config";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import AuthShell from "./AuthShell.jsx";
 import { seConnecter, creerMdp, garderJeton } from "../lib/api";
 
 export default function Connexion() {
@@ -21,11 +22,9 @@ export default function Connexion() {
   }
 
   return (
-    <section className="sec"><div className="wrap etroit">
-      <h1>{mode === "connexion" ? "Mon espace adhérent" : "Créer mon mot de passe"}</h1>
-      <p className="lede">{mode === "connexion"
-        ? "Connectez-vous avec votre numéro d'abonné (ou votre téléphone) et votre mot de passe."
-        : "Pour un compte créé avant l'ouverture des espaces personnels. Confirmez votre identité, puis choisissez un mot de passe."}</p>
+    <AuthShell titre={mode === "connexion" ? "Mon espace adhérent" : "Créer mon mot de passe"}
+      lede={mode === "connexion" ? "Connectez-vous avec votre numéro d'abonné (ou votre téléphone) et votre mot de passe." : "Pour un compte créé avant l'ouverture des espaces personnels. Confirmez votre identité, puis choisissez un mot de passe."}
+      titrePanneau="Votre santé, simplement" points={["Votre carte numérique avec QR code", "Vos paiements, reçus et échéances", "Vos téléconsultations et ordonnances", "Une assistance si vous avez un souci"]}>
       <form onSubmit={envoyer} className="formulaire" noValidate>
         {mode === "connexion" ? (
           <label className="champ"><span>Numéro d'abonné ou téléphone</span><input required value={f.identifiant} onChange={set("identifiant")} placeholder="SC-2027-000001" autoComplete="username" /></label>
@@ -48,6 +47,6 @@ export default function Connexion() {
           ? <><button type="button" className="lien-btn" onClick={() => { setMode("creer"); setErreur(""); }}>Je n'ai pas encore de mot de passe</button> · <Link to={p("/adherer")}>Adhérer</Link></>
           : <button type="button" className="lien-btn" onClick={() => { setMode("connexion"); setErreur(""); }}>Retour à la connexion</button>}
       </p>
-    </div></section>
+    </AuthShell>
   );
 }

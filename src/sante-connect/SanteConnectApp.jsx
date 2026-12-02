@@ -9,14 +9,15 @@ import Verifier from "./pages/Verifier.jsx";
 import MedecinAcces from "./pages/MedecinAcces.jsx";
 import MedecinEspace from "./pages/MedecinEspace.jsx";
 import { p } from "./lib/config";
-import logo from "./logo.svg";
+import logoIcone from "./assets/logo-icone.png";
+import logoComplet from "./assets/logo-complet.png";
 import "./sante-connect.css";
 
 function Header() {
   return (
     <header className="top">
       <div className="wrap top-in">
-        <Link to={p("/")} className="brand"><img src={logo} alt="" width="34" height="34" /><span>Awoundjô <b>Santé Connect</b></span></Link>
+        <Link to={p("/")} className="brand" aria-label="Awoundjô Santé Connect, accueil"><img src={logoIcone} alt="" height="42" /><span>Santé <b>Connect</b><small>Mutuelle Santé Awoundjô</small></span></Link>
         <nav className="nav" aria-label="Navigation principale">
           <NavLink to={p("/espace")} className="nav-espace">Mon espace</NavLink>
           <NavLink to={p("/suivi")}>Suivre mon abonnement</NavLink>
@@ -36,7 +37,7 @@ export default function SanteConnectApp() {
     if (document.getElementById("sc-fonts")) return;
     const l = document.createElement("link");
     l.id = "sc-fonts"; l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap";
+    l.href = "https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap";
     document.head.appendChild(l);
   }, []);
   useEffect(() => {
@@ -60,7 +61,7 @@ export default function SanteConnectApp() {
           <Route path="*" element={<Accueil />} />
         </Routes>
       </main>
-      <footer className="foot"><div className="wrap">Mutuelle Santé Awoundjô — Côte d'Ivoire · Awoundjô Santé Connect · <Link to={p("/medecin")}>Espace médecin</Link></div></footer>
+      <footer className="foot"><div className="wrap"><img src={logoComplet} alt="Mutuelle Santé Awoundjô" /><span>Mutuelle Santé Awoundjô — Côte d'Ivoire · Awoundjô Santé Connect · <Link to={p("/medecin")}>Espace médecin</Link></span></div></footer>
     </div>
   );
 }

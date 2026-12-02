@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { getCarte } from "../lib/api";
-import { jour, p, BASE } from "../lib/config";
+import { jour, BASE } from "../lib/config";
+import logoIcone from "../assets/logo-icone.png";
 
 const L = 1011, H = 638; // format carte bancaire, 300 dpi
 
@@ -11,6 +12,7 @@ function charger(src) {
 function arrondi(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
 async function dessiner(canvas, c) {
+  try { await Promise.all([document.fonts.load("700 40px Outfit"), document.fonts.load("500 24px Figtree"), document.fonts.load("700 26px Figtree")]); } catch { /* polices du système en secours */ }
   const g = canvas.getContext("2d");
   const fond = g.createLinearGradient(0, 0, L, H);
   fond.addColorStop(0, "#0A3D62"); fond.addColorStop(1, "#137A51");
@@ -20,8 +22,11 @@ async function dessiner(canvas, c) {
   g.restore();
 
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
-  g.font = "700 40px Fraunces, Georgia, serif"; g.fillText("Awoundjô Santé Connect", 48, 88);
-  g.font = "500 24px Figtree, Arial, sans-serif"; g.fillStyle = "#CFE3F1"; g.fillText("Mutuelle Santé Awoundjô — Carte d'adhérent", 48, 124);
+  const logo = await charger(logoIcone);
+  if (logo) g.drawImage(logo, 48, 34, 74 * (logo.width / logo.height), 74);
+  const dx = logo ? 48 + 74 * (logo.width / logo.height) + 18 : 48;
+  g.font = "700 40px Outfit, Figtree, sans-serif"; g.fillText("Awoundjô Santé Connect", dx, 80);
+  g.font = "500 24px Figtree, Arial, sans-serif"; g.fillStyle = "#CFE3F1"; g.fillText("Mutuelle Santé Awoundjô — Carte d'adhérent", dx, 112);
 
   const photo = await charger(c.photo);
   g.save(); arrondi(g, 48, 196, 190, 230, 18); g.clip();
@@ -34,7 +39,7 @@ async function dessiner(canvas, c) {
   while (g.measureText(nom).width > 440 && g.font.includes("38px")) { g.font = g.font.replace("38px", "30px"); }
   g.fillText(nom, 268, 232);
   g.font = "500 26px Figtree, Arial, sans-serif"; g.fillStyle = "#CFE3F1"; g.fillText("N° d'adhérent", 268, 288);
-  g.fillStyle = "#fff"; g.font = "700 34px Fraunces, Georgia, serif"; g.fillText(c.numero, 268, 330);
+  g.fillStyle = "#fff"; g.font = "700 34px Outfit, Figtree, sans-serif"; g.fillText(c.numero, 268, 330);
   g.font = "500 24px Figtree, Arial, sans-serif"; g.fillStyle = "#CFE3F1";
   g.fillText(c.date_debut ? `Du ${jour(c.date_debut)} au ${jour(c.date_fin)}` : "Couverture non encore activée", 268, 386);
 

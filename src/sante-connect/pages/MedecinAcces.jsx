@@ -1,6 +1,7 @@
 import { p } from "../lib/config";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AuthShell from "./AuthShell.jsx";
 import { getSpecialites, inscrireMedecin, connecterMedecin, garderJetonMed } from "../lib/api";
 
 export default function MedecinAcces() {
@@ -20,9 +21,9 @@ export default function MedecinAcces() {
     } catch (x) { setErreur(x.message); } finally { setBusy(false); }
   }
   return (
-    <section className="sec"><div className="wrap etroit">
-      <h1>{mode === "connexion" ? "Espace médecin" : "Devenir médecin partenaire"}</h1>
-      <p className="lede">{mode === "connexion" ? "Connectez-vous avec votre e-mail professionnel." : "Votre compte est activé après vérification de votre droit d'exercer par la Mutuelle."}</p>
+    <AuthShell titre={mode === "connexion" ? "Espace médecin" : "Devenir médecin partenaire"}
+      lede={mode === "connexion" ? "Connectez-vous avec votre e-mail professionnel." : "Votre compte est activé après vérification de votre droit d'exercer par la Mutuelle."}
+      titrePanneau="Consultez à distance, en toute sécurité" points={["Gérez vos disponibilités et vos rendez-vous", "Consultez en vidéo ou en audio", "Rédigez vos comptes rendus et ordonnances", "Messagerie sécurisée avec vos patients"]}>
       {info && <p className="info">{info}</p>}
       <form onSubmit={envoyer} className="formulaire" noValidate>
         {mode === "inscription" && (<>
@@ -44,6 +45,6 @@ export default function MedecinAcces() {
       </form>
       <p className="aide"><button type="button" className="lien-btn" onClick={() => { setMode(mode === "connexion" ? "inscription" : "connexion"); setErreur(""); }}>
         {mode === "connexion" ? "Je suis médecin et je veux rejoindre le réseau" : "J'ai déjà un compte"}</button></p>
-    </div></section>
+    </AuthShell>
   );
 }

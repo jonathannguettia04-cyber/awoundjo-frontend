@@ -143,11 +143,12 @@ export default function Espace() {
   const a = d.abonnement;
 
   return (
-    <section className="sec"><div className="wrap etroit">
+    <section className="sec"><div className="wrap moyen">
       <div className="espace-tete">
         <div><h1>Bonjour {d.profil.prenoms}</h1><p className="lede" style={{ margin: 0 }}>Abonné {d.profil.numero}</p></div>
         <button className="btn btn-sm btn-clair" onClick={() => { deconnecter(); nav(p("/")); }}>Me déconnecter</button>
       </div>
+      <div className="espace-grid">
       <nav className="onglets noprint" aria-label="Mon espace">
         {ONGLETS.map(([id, lb]) => (
           <button key={id} aria-current={onglet === id ? "page" : undefined} onClick={() => (id === "notifs" ? ouvrirNotifs() : setOnglet(id))}>
@@ -155,6 +156,7 @@ export default function Espace() {
           </button>))}
       </nav>
 
+      <div className="espace-contenu">
       {onglet === "accueil" && (<div>
         <Statuts a={a} />
         {d.alertes.map((x, i) => <p key={i} className={x.niveau === "retard" ? "erreur" : "info"}>{x.texte}</p>)}
@@ -173,6 +175,8 @@ export default function Espace() {
         ? <ul className="demandes">{d.notifications.map((n) => <li key={n.id}><div className="dem-t"><b>{n.titre}</b></div><small>{jour(n.created_at)}</small><p>{n.message}</p></li>)}</ul>
         : <p>Aucune notification.</p>)}
       {onglet === "profil" && <Profil d={d} />}
+      </div>
+      </div>
     </div></section>
   );
 }
