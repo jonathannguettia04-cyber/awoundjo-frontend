@@ -74,7 +74,7 @@ export default function Adherer() {
           <p>Votre numéro d'abonné : <b className="num">{ok.numero}</b>. Notez-le : il vous sert, avec votre téléphone, à suivre votre abonnement.</p>
           <ol className="prochaines">
             <li><b>Maintenant :</b> payez les frais d'adhésion de {fcfa(ok.prochain_paiement.montant)}.</li>
-            <li><b>Avant le {jour(ok.echeances.versement_1)} :</b> 1er versement de 17 500 FCFA. Sa confirmation démarre votre couverture de 12 mois.</li>
+            <li><b>Avant le {jour(ok.echeances.versement_1)} :</b> 1er versement de 17 500 FCFA. Sa confirmation active votre couverture, valable jusqu'au 31 décembre.</li>
             <li><b>Avant le {jour(ok.echeances.versement_2)} :</b> 2e versement de 17 500 FCFA, qui solde l'abonnement.</li>
           </ol>
           <div className="champ"><span>Payer avec</span>
@@ -92,7 +92,7 @@ export default function Adherer() {
   return (
     <section className="sec"><div className="wrap etroit">
       <h1>Adhérer à Awoundjô Santé Connect</h1>
-      <p className="lede">Abonnement annuel de 41 000 FCFA. Vous réglez d'abord 6 000 FCFA de frais d'adhésion.</p>
+      <p className="lede">Abonnement annuel de 50 000 FCFA. Vous réglez d'abord 15 000 FCFA de frais d'adhésion.</p>
       <form onSubmit={envoyer} className="formulaire" noValidate>
         <fieldset><legend>Vous</legend>
           <div className="grille">
@@ -135,7 +135,7 @@ export default function Adherer() {
         </fieldset>
 
         <label className="case"><input type="checkbox" checked={f.accepte_conditions} onChange={set("accepte_conditions")} />
-          <span>J'ai lu et j'accepte les conditions d'adhésion : 41 000 FCFA sur 12 mois, payés en trois étapes (6 000 + 17 500 + 17 500 FCFA).</span></label>
+          <span>J'ai lu et j'accepte les conditions d'adhésion : 50 000 FCFA pour la couverture du 1er janvier au 31 décembre, payés en trois étapes (15 000 + 17 500 + 17 500 FCFA).</span></label>
         <label className="case"><input type="checkbox" checked={f.consentement_donnees} onChange={set("consentement_donnees")} />
           <span>Je consens au traitement de mes données personnelles pour la gestion de mon abonnement et de mes prestations.</span></label>
 

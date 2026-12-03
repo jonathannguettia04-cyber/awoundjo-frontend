@@ -7,7 +7,7 @@ import logoComplet from "../assets/logo-complet.png";
 
 const FAQ = [
   ["Quand ma couverture commence-t-elle ?", "Le jour où votre premier versement de 17 500 FCFA est confirmé. Vous n'avez pas à attendre le second versement pour consulter."],
-  ["Combien dure l'abonnement ?", "12 mois à partir de la confirmation du premier versement de 17 500 FCFA. La date de fin est calculée automatiquement."],
+  ["Combien dure l'abonnement ?", "La couverture suit l'année civile : du 1er janvier au 31 décembre 2027 pour les adhésions faites avant 2027. Ensuite, elle démarre à la confirmation du premier versement de 17 500 FCFA et se termine le 31 décembre."],
   ["Comment payer ?", "Par Mobile Money (Orange, Wave, MTN, Moov) depuis le site. Un paiement n'est confirmé que lorsque l'opérateur de paiement ou un agent de la Mutuelle l'a vérifié."],
   ["Que couvre l'abonnement ?", "Les téléconsultations avec les médecins partenaires, et 50 % de réduction sur les médicaments éligibles dans les pharmacies partenaires."],
   ["Comment suivre mon abonnement ?", "Dans votre espace adhérent, avec votre numéro d'abonné (SC-…) et votre mot de passe. Vous y voyez séparément votre situation financière et l'état de votre couverture médicale."],
@@ -15,17 +15,18 @@ const FAQ = [
 const SPECIALITES_DEFAUT = ["Médecine générale", "Pédiatrie", "Gynécologie", "Dermatologie", "Cardiologie"];
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-const long = (d) => `${d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+const long = (d) => `${d.getUTCDate() === 1 ? "1er" : d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 const court = (d) => `${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 
-// Mêmes règles que le serveur : 1er versement le 5 du mois suivant, 2e le 5 du mois d'après, couverture = 12 mois
+// Mêmes règles que le serveur : 1er versement le 5 du mois suivant, 2e le 5 du mois d'après, couverture = année civile (1er janvier – 31 décembre, lancement 2027)
 function calendrier(isoJour) {
   const [y, m, j] = isoJour.split("-").map(Number);
   const ins = new Date(Date.UTC(y, m - 1, j));
   const v1 = new Date(Date.UTC(ins.getUTCFullYear(), ins.getUTCMonth() + 1, 5));
   const v2 = new Date(Date.UTC(ins.getUTCFullYear(), ins.getUTCMonth() + 2, 5));
-  const fin = new Date(v1); fin.setUTCMonth(fin.getUTCMonth() + 12);
-  return { ins, v1, v2, fin };
+  const debut = ins.getUTCFullYear() < 2027 ? new Date(Date.UTC(2027, 0, 1)) : v1;
+  const fin = new Date(Date.UTC(debut.getUTCFullYear(), 11, 31));
+  return { ins, v1, v2, debut, fin };
 }
 
 const Icone = {
@@ -65,7 +66,7 @@ function CarteDecor({ grande }) {
         <div><small>Carte numérique · exemple</small><b>SC-2027-••••••</b></div>
         <div className="qr"><QrDecor /></div>
       </div>
-      <div className="ligne"><div><small>Valable 12 mois</small></div><span className="actif">ACTIF</span></div>
+      <div className="ligne"><div><small>Valable jusqu'au 31 déc.</small></div><span className="actif">ACTIF</span></div>
     </div>
   );
 }
@@ -103,12 +104,12 @@ function Simulateur() {
   const [cle, setCle] = useState(0);
   const c = useMemo(() => calendrier(jour || auj), [jour, auj]);
   useEffect(() => { setCle((x) => x + 1); }, [jour]);
-  const mois = Array.from({ length: 12 }, (_, i) => { const d = new Date(c.v1); d.setUTCMonth(d.getUTCMonth() + i); return d; });
+  const mois = Array.from({ length: 12 - c.debut.getUTCMonth() }, (_, i) => new Date(Date.UTC(c.debut.getUTCFullYear(), c.debut.getUTCMonth() + i, 1)));
   return (
     <div className="wrap simu">
       <div>
         <h2>Voyez votre année de couverture, date par date</h2>
-        <p className="lede" style={{ color: "var(--gris)" }}>Trois paiements pour 41 000 FCFA. Choisissez votre jour d'inscription : le calendrier se calcule tout seul.</p>
+        <p className="lede" style={{ color: "var(--gris)" }}>Trois paiements pour 50 000 FCFA. Choisissez votre jour d'inscription : le calendrier se calcule tout seul.</p>
         <div className="simu-ctrl">
           <label htmlFor="sc-date">Je m'inscris le</label>
           <input id="sc-date" type="date" value={jour} min={auj} onChange={(e) => setJour(e.target.value || auj)} />
@@ -117,14 +118,14 @@ function Simulateur() {
       </div>
       <div className="cal">
         <ol className="cal-pas" aria-label="Calendrier des trois paiements">
-          <li><span className="marque hex">1</span><div><strong>Frais d'adhésion</strong><em>Le {long(c.ins)}, à l'inscription</em></div><span className="mt">6 000<small> F</small></span></li>
-          <li className="cle"><span className="marque hex">2</span><div><strong>Premier versement</strong><em>Avant le {long(c.v1)} · la couverture démarre</em></div><span className="mt">17 500<small> F</small></span></li>
+          <li><span className="marque hex">1</span><div><strong>Frais d'adhésion</strong><em>Le {long(c.ins)}, à l'inscription</em></div><span className="mt">15 000<small> F</small></span></li>
+          <li className="cle"><span className="marque hex">2</span><div><strong>Premier versement</strong><em>Avant le {long(c.v1)} · confirmation requise</em></div><span className="mt">17 500<small> F</small></span></li>
           <li><span className="marque hex">3</span><div><strong>Second versement</strong><em>Avant le {long(c.v2)} · solde de l'abonnement</em></div><span className="mt">17 500<small> F</small></span></li>
         </ol>
         <div className="couv">
-          <div className="couv-titre"><span>Couverture médicale</span><b>du {long(c.v1)} au {long(c.fin)}</b></div>
+          <div className="couv-titre"><span>Couverture médicale</span><b>du {long(c.debut)} au {long(c.fin)}</b></div>
           <div className="mois on" key={cle} aria-hidden="true">{mois.map((_, i) => <i key={i} style={{ "--i": i }} />)}</div>
-          <div className="mois-lgd" aria-hidden="true"><span>{court(mois[0])}</span><span>12 mois</span><span>{court(mois[11])}</span></div>
+          <div className="mois-lgd" aria-hidden="true"><span>{court(mois[0])}</span><span>{mois.length} mois</span><span>{court(mois[mois.length - 1])}</span></div>
           <p className="couv-note">Le second versement solde l'abonnement. Il ne crée pas de nouvelle période de couverture.</p>
         </div>
       </div>
@@ -215,14 +216,14 @@ export default function Accueil() {
         <div className="wrap h-hero-in">
           <div>
             <h1>Un médecin à portée de téléphone. Vos médicaments à moitié prix.</h1>
-            <p className="lede">Avec Awoundjô Santé Connect, la Mutuelle Santé Awoundjô vous offre la téléconsultation et <b>50 % de réduction</b> sur les médicaments éligibles en pharmacie partenaire, pour <b>41 000 FCFA par an</b>.</p>
+            <p className="lede">Avec Awoundjô Santé Connect, la Mutuelle Santé Awoundjô vous offre la téléconsultation et <b>50 % de réduction</b> sur les médicaments éligibles en pharmacie partenaire, pour <b>50 000 FCFA par an</b>.</p>
             <div className="cta-row">
               <Link to={p("/adherer")} className="btn btn-blanc btn-lg">ADHÉRER MAINTENANT</Link>
               <a href="#calendrier" className="lien">Voir mon calendrier de paiement</a>
             </div>
             <ul className="h-points">
-              <li><b>12 mois</b>de couverture dès le 1er versement</li>
-              <li><b>3 paiements</b>6 000 + 17 500 + 17 500 F</li>
+              <li><b>1er janv. – 31 déc.</b>couverture de l'année 2027</li>
+              <li><b>3 paiements</b>15 000 + 17 500 + 17 500 F</li>
               <li><b>−50 %</b>sur les médicaments éligibles</li>
             </ul>
           </div>
@@ -264,8 +265,8 @@ export default function Accueil() {
         <div className="wrap">
           <h2>Conditions d'adhésion</h2>
           <ul className="regles">
-            <li>Abonnement individuel de 41 000 FCFA, valable 12 mois.</li>
-            <li>Paiement en trois étapes : 6 000 FCFA (adhésion), puis deux versements de 17 500 FCFA.</li>
+            <li>Abonnement individuel de 50 000 FCFA, valable du 1er janvier au 31 décembre.</li>
+            <li>Paiement en trois étapes : 15 000 FCFA (adhésion), puis deux versements de 17 500 FCFA.</li>
             <li>La couverture démarre à la confirmation du premier versement de 17 500 FCFA.</li>
             <li>Une photo d'identité ou de profil et une personne à contacter en cas d'urgence sont demandées à l'inscription.</li>
             <li>Vos données personnelles sont traitées avec votre consentement, pour la gestion de votre abonnement. Vos données médicales ne servent jamais à de la publicité.</li>
@@ -301,7 +302,7 @@ export default function Accueil() {
         <div className="wrap bandeau-in">
           <div>
             <h2>Prêt à adhérer ?</h2>
-            <p>L'inscription prend quelques minutes. Vous réglez d'abord 6 000 FCFA de frais d'adhésion, puis votre couverture démarre au premier versement de 17 500 FCFA.</p>
+            <p>L'inscription prend quelques minutes. Vous réglez d'abord 15 000 FCFA de frais d'adhésion, puis votre couverture démarre au premier versement de 17 500 FCFA.</p>
             <Link to={p("/adherer")} className="btn btn-blanc btn-lg">ADHÉRER MAINTENANT</Link>
           </div>
           <div className="logo-badge"><img src={logoComplet} alt="Mutuelle Santé Awoundjô" /></div>
@@ -309,7 +310,7 @@ export default function Accueil() {
       </section>
 
       <div className={"cta-flottant" + (flottant ? " vu" : "")} aria-hidden={!flottant}>
-        <span>Santé Connect<b>41 000 F / an</b></span>
+        <span>Santé Connect<b>50 000 F / an</b></span>
         <Link to={p("/adherer")} className="btn btn-blanc btn-sm" tabIndex={flottant ? 0 : -1}>Adhérer</Link>
       </div>
     </>

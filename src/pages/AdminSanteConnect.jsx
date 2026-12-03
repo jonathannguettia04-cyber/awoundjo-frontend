@@ -185,7 +185,7 @@ export default function AdminSanteConnect() {
   return (
     <div style={s.page}>
       <h1 style={s.h1}>Santé Connect — abonnés</h1>
-      <p style={s.sub}>Abonnement annuel de 41 000 F. La couverture démarre à la confirmation du premier versement de 17 500 F. Un paiement ne se confirme ici qu'avec une preuve vérifiée ; les paiements Jeko se confirment automatiquement.</p>
+      <p style={s.sub}>Abonnement annuel de 50 000 F (15 000 F d'adhésion + 2 × 17 500 F). La couverture démarre à la confirmation du premier versement de 17 500 F. Un paiement ne se confirme ici qu'avec une preuve vérifiée ; les paiements Jeko se confirment automatiquement.</p>
       <div style={{ display: "flex", gap: 8, margin: "0 0 12px" }}>
         {[["abonnes", "Abonnés"], ["stats", "Tableau de bord"], ["med", "Médecins"], ["recl", "Réclamations"]].map(([id, lb]) => (
           <button key={id} onClick={() => setVue(id)} style={vue === id ? s.btn : s.btnLine}>{lb}</button>))}
